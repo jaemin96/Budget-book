@@ -15,11 +15,11 @@ export default function AuthenticationPage() {
 
         <div className={styles.pitch}>
           <h1>
-            <B />uild <B />etter habits,
+            <B />uild <B />etter habits
             <br />
-            <B />udget <B />ook.
+            <B />udget <B />ook
           </h1>
-          <p>작은 기록이 좋은 습관이 돼요.</p>
+          <p>작은 기록, 좋은 습관</p>
           <p className={styles.copyright}>© {new Date().getFullYear()} Jaemin Kim</p>
         </div>
       </aside>
