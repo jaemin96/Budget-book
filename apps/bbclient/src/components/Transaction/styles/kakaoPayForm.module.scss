@@ -1,0 +1,123 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 720px;
+}
+
+.explain {
+  display: flex;
+  gap: 0.85rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--bb-radius-lg);
+  background: linear-gradient(135deg, rgba(255, 235, 0, 0.1), transparent 70%), var(--bb-surface);
+  border: 1px solid var(--bb-border);
+}
+
+.explainIcon {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffeb00;
+  color: #1a1a1a;
+}
+
+.explainTitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.82rem;
+    color: var(--bb-text-2);
+  }
+
+  span {
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bb-surface-3);
+    font-size: 0.7rem;
+    font-weight: 800;
+  }
+
+  b {
+    color: var(--bb-text);
+  }
+}
+
+.error {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: var(--bb-expense-soft);
+  border: 1px solid rgba(255, 94, 58, 0.35);
+  color: var(--bb-expense);
+  font-size: 0.88rem;
+  font-weight: 600;
+
+  a {
+    display: inline-block;
+    margin-top: 0.25rem;
+    color: var(--bb-text);
+    text-decoration: underline;
+  }
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--bb-surface-2);
+  font-size: 0.85rem;
+  color: var(--bb-text-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--bb-radius-lg);
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+}
+
+.amountRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.submit {
+  flex: 1;
+}

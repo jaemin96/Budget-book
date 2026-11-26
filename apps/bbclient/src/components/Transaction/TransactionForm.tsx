@@ -1,411 +1,476 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import styles from "./styles/transaction.module.scss";
-import {
-  // ACCOUNT_FIELDS,
-  CATEGORY_OPTIONS,
-  PAYMENT_OPTIONS,
-  getCategoriesByType,
-  getPaymentsByAccount,
-} from "@/constants/data";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client";
+import classNames from "classnames";
+import { AlertCircle, ArrowDown, CalendarDays, Check } from "lucide-react";
 import { CREATE_TRANSACTION, UPDATE_TRANSACTION } from "@/graphql/mutations/Transaction";
-import { GET_TRANSACTION, GET_TRANSACTION_LIST } from "@/graphql/queries/Transaction";
-import { GET_AMOUNT_SUMMARY } from "@/graphql/queries/Account";
-import LoadingSpinner from "@/components/Loading/Spinner";
-import { Form, useForm, Input, Card } from "@/components";
+import { GET_TRANSACTION } from "@/graphql/queries/Transaction";
+import { getCategoriesByType, getPaymentsByAccount } from "@/constants/data";
+import { categoryIcons } from "@/constants/icons/transaction.icons";
+import { TRANSACTION_PRESETS, TransactionPreset } from "@/constants/presets/transaction.presets";
+import { BankAvatar, Field, NeedsBuildBadge, Segmented, Skeleton, ui, useToast } from "@/components/ui";
+import { digitsOnly, formatKRW, formatNumber } from "@/lib/format";
+import { TransactionCategory, TransactionType } from "@/model/transaction.model";
 import { FormMode } from "@/common/types";
-import { RadioGroup, Radio, Select, Textarea } from "../Form/fields";
-import Link from "next/link";
-import { ArrowLeft, Zap, Octagon } from "lucide-react";
-import { useAccounts } from "./hooks/useAccounts";
-import {
-  TRANSACTION_PRESETS,
-  PRESET_CATEGORIES,
-  getPresetsByCategory,
-  TransactionPreset,
-} from "@/constants/presets/transaction.presets";
+import { AccountSummary, useAccounts } from "./hooks/useAccounts";
+import styles from "./styles/transactionForm.module.scss";
 
 export interface TransactionFormProps {
   mode: FormMode;
   transactionId?: string;
 }
 
-const TransactionForm: React.FC<TransactionFormProps> = ({ mode, transactionId }) => {
-  const { formRef, getValues } = useForm<any>();
-  const [init, setInit] = useState<any>();
-  const [type, setType] = useState<any>();
-  const [selected, setSelected] = useState<any>();
-  const [showQuickActions, setShowQuickActions] = useState<boolean>(false);
-  const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
-  const { accounts, loading, error } = useAccounts();
+const TYPE_OPTIONS = [
+  { value: "EXPENSE" as const, label: "지출", tone: "expense" as const },
+  { value: "INCOME" as const, label: "수입", tone: "income" as const },
+  { value: "TRANSFER" as const, label: "이체", tone: "transfer" as const },
+];
 
-  // 선택된 계좌 정보
-  const selectedAccount = accounts.find((acc) => acc.value === selectedAccountId);
+const AMOUNT_STEPS = [10_000, 50_000, 100_000, 1_000_000];
 
-  // 동적으로 필터링된 카테고리와 결제수단
-  const filteredCategories = getCategoriesByType(selected);
-  const filteredPayments = getPaymentsByAccount(selectedAccount?.bankName);
+/** 서버 영문 에러를 사용자 문구로 */
+const toFriendlyError = (message?: string) => {
+  if (!message) return "저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
+  if (message.includes("different fromAccountId and toAccountId")) return "보내는 계좌와 받는 계좌가 같아요.";
+  if (message.includes("requires both fromAccountId and toAccountId")) return "보내는 계좌와 받는 계좌를 모두 골라 주세요.";
+  if (message.includes("requires toAccountId or accountId") || message.includes("requires fromAccountId or accountId"))
+    return "계좌를 선택해 주세요.";
+  if (message.includes("not found")) return "선택한 계좌나 거래를 찾을 수 없어요.";
+  return message;
+};
 
-  const [createMutation, { loading: createLoading }] = useMutation(CREATE_TRANSACTION);
-  const [updateMutation, { loading: updateLoading }] = useMutation(UPDATE_TRANSACTION);
+type Errors = Partial<Record<"amount" | "account" | "from" | "to" | "category" | "payment", string>>;
 
-  const { data, refetch } = useQuery(GET_TRANSACTION, {
-    skip: mode === "create" || !transactionId,
-    variables: {
-      input: {
-        id: transactionId,
-      },
-    },
+const AccountPicker = ({
+  accounts,
+  value,
+  onChange,
+  disabledId,
+  invalid,
+}: {
+  accounts: AccountSummary[];
+  value: number | null;
+  onChange: (id: number) => void;
+  disabledId?: number | null;
+  invalid?: boolean;
+}) => (
+  <div className={classNames(styles.accountGrid, invalid && styles.invalidGroup)} role="radiogroup">
+    {accounts.map((a) => {
+      const selected = a.value === value;
+      const disabled = a.value === disabledId;
+      return (
+        <button
+          key={a.value}
+          type="button"
+          role="radio"
+          aria-checked={selected}
+          disabled={disabled}
+          className={classNames(styles.accountCard, selected && styles.accountCardActive)}
+          onClick={() => onChange(a.value)}
+        >
+          <BankAvatar bankName={a.bankName} size={34} />
+          <span className={styles.accountCardText}>
+            <span className={styles.accountCardName}>{a.label}</span>
+            <span className={classNames(styles.accountCardBalance, "tabular")}>
+              {formatKRW(a.availableBalance)}
+            </span>
+          </span>
+          {selected && <Check size={16} className={styles.accountCheck} />}
+        </button>
+      );
+    })}
+  </div>
+);
+
+const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const toast = useToast();
+  const { list: accounts, loading: accountsLoading } = useAccounts();
+
+  const initialType = (searchParams?.get("type") as TransactionType) || "EXPENSE";
+  const [type, setType] = useState<TransactionType>(
+    ["EXPENSE", "INCOME", "TRANSFER"].includes(initialType) ? initialType : "EXPENSE",
+  );
+  const [amount, setAmount] = useState("");
+  const [accountId, setAccountId] = useState<number | null>(null);
+  const [fromAccountId, setFromAccountId] = useState<number | null>(null);
+  const [toAccountId, setToAccountId] = useState<number | null>(null);
+  const [category, setCategory] = useState<string>("");
+  const [paymentType, setPaymentType] = useState<string>("");
+  const [depositor, setDepositor] = useState("");
+  const [description, setDescription] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const [createMutation, { loading: creating }] = useMutation(CREATE_TRANSACTION);
+  const [updateMutation, { loading: updating }] = useMutation(UPDATE_TRANSACTION);
+  const saving = creating || updating;
+
+  /* ------------------------------------------------ 수정 모드: 기존 값 채우기 */
+  const { data, loading: loadingExisting } = useQuery(GET_TRANSACTION, {
+    skip: mode !== "edit" || !transactionId,
+    variables: { input: { id: Number(transactionId) } },
+    fetchPolicy: "network-only",
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    try {
-      const values = getValues();
-
-      // TRANSFER인 경우 depositor 자동 생성
-      if (values.type === "TRANSFER" && values.fromAccountId && values.toAccountId) {
-        const fromAccount = accounts.find((acc) => acc.value === Number(values.fromAccountId));
-        const toAccount = accounts.find((acc) => acc.value === Number(values.toAccountId));
-        if (fromAccount && toAccount) {
-          values.depositor = `${fromAccount.label} → ${toAccount.label}`;
-        }
-      }
-
-      const params =
-        mode === "create" ? { ...values } : transactionId && { ...values, id: +transactionId };
-
-      const res =
-        mode === "create"
-          ? await createMutation({
-              variables: {
-                input: { ...params },
-              },
-              refetchQueries: ["GetTransactionList", "GetAmountSummary"],
-              awaitRefetchQueries: true,
-            })
-          : await updateMutation({
-              variables: {
-                input: { ...params },
-              },
-              refetchQueries: ["GetTransactionList", "GetAmountSummary"],
-              awaitRefetchQueries: true,
-            });
-
-      if (res && res?.data?.createTransaction?.id) {
-        formRef?.current?.reset();
-      }
-    } catch (err) {
-      console.error({ err });
-    }
-  };
-
   useEffect(() => {
-    if (!transactionId) return;
-
-    refetch({
-      input: {
-        id: +transactionId,
-      },
-    });
-  }, [transactionId]);
-
-  useEffect(() => {
-    if (!data) return;
-
-    const { transaction } = data?.getTransaction;
-    setInit(transaction);
-    setType(transaction?.type);
-    setSelected(transaction?.type);
-
-    // 계좌 ID 설정
-    if (transaction?.type === "INCOME" && transaction?.toAccountId) {
-      setSelectedAccountId(transaction.toAccountId);
-    } else if (transaction?.type === "EXPENSE" && transaction?.fromAccountId) {
-      setSelectedAccountId(transaction.fromAccountId);
+    const t = data?.getTransaction?.transaction;
+    if (!t) return;
+    setType(t.type);
+    setAmount(String(t.amount ?? ""));
+    setCategory(t.category ?? "");
+    setPaymentType(t.paymentType ?? "");
+    setDepositor(t.depositor ?? "");
+    setDescription(t.description ?? "");
+    if (t.type === "TRANSFER") {
+      setFromAccountId(t.fromAccountId ?? null);
+      setToAccountId(t.toAccountId ?? null);
     } else {
-      setSelectedAccountId(null);
+      setAccountId((t.type === "INCOME" ? t.toAccountId : t.fromAccountId) ?? null);
     }
   }, [data]);
 
-  // 거래 타입이 변경될 때 계좌 선택 초기화 (create 모드일 때만)
+  /* ------------------------------------------------ 파생 값 */
+  const selectedAccount = accounts.find((a) => a.value === accountId);
+  const categories = useMemo(() => getCategoriesByType(type), [type]);
+  const payments = useMemo(() => getPaymentsByAccount(selectedAccount?.bankName), [selectedAccount?.bankName]);
+  const amountNumber = Number(amount || 0);
+  const presets = TRANSACTION_PRESETS;
+
+  // 유형이 바뀌면 그 유형에 없는 분류는 비움
   useEffect(() => {
-    if (mode === "create" && selected && selected !== type) {
-      setSelectedAccountId(null);
-      setType(selected);
-    }
-  }, [selected, mode]);
+    if (category && !categories.some((c) => c.value === category)) setCategory("");
+    if (type === "TRANSFER" && !paymentType) setPaymentType("BANK_TRANSFER");
+  }, [type]);
 
-  const handlePresetClick = (preset: TransactionPreset) => {
-    // 폼 완전 초기화
-    formRef?.current?.reset();
+  // 계좌에 맞는 기본 결제수단
+  useEffect(() => {
+    if (!selectedAccount || type === "TRANSFER") return;
+    if (paymentType && payments.some((p) => p.value === paymentType)) return;
+    if (selectedAccount.bankName === "kakaoPay") setPaymentType("KAKAO_PAY");
+    else if (selectedAccount.bankName === "cash") setPaymentType("CASH");
+    else setPaymentType("");
+  }, [selectedAccount?.bankName]);
 
-    // 프리셋 값으로 폼 채우기
-    const presetData: any = {
-      amount: preset.amount || "",
-      depositor: preset.depositor || "",
-      category: preset.category,
-      paymentType: preset.paymentType || "",
-      description: preset.description || "",
-      type: preset.type,
-    };
+  const clearError = (key: keyof Errors) => setErrors((prev) => ({ ...prev, [key]: undefined }));
 
-    // TRANSFER인 경우
-    if (preset.type === "TRANSFER") {
-      presetData.fromAccountId = preset.fromAccountId || "";
-      presetData.toAccountId = preset.toAccountId || "";
-      setSelectedAccountId(null); // TRANSFER는 계좌 선택 안함
-    } else {
-      // INCOME or EXPENSE
-      presetData.accountId = ""; // 사용자가 선택
-      setSelectedAccountId(null); // 초기화
-    }
-
-    setInit(presetData);
-    setType(preset.type);
-    setSelected(preset.type);
+  const applyPreset = (p: TransactionPreset) => {
+    setType(p.type);
+    setCategory(p.category);
+    setPaymentType(p.paymentType ?? (p.type === "TRANSFER" ? "BANK_TRANSFER" : ""));
+    setDepositor(p.depositor ?? "");
+    setDescription(p.description ?? "");
+    if (p.amount) setAmount(String(p.amount));
+    setErrors({});
+    setSubmitError(null);
   };
 
+  const validate = (): Errors => {
+    const next: Errors = {};
+    if (!amountNumber || amountNumber <= 0) next.amount = "금액을 입력해 주세요.";
+    if (type === "TRANSFER") {
+      if (!fromAccountId) next.from = "보내는 계좌를 골라 주세요.";
+      if (!toAccountId) next.to = "받는 계좌를 골라 주세요.";
+      if (fromAccountId && fromAccountId === toAccountId) next.to = "보내는 계좌와 다른 계좌를 골라 주세요.";
+    } else {
+      if (!accountId) next.account = "계좌를 골라 주세요.";
+      if (!paymentType) next.payment = "결제 수단을 골라 주세요.";
+    }
+    if (!category) next.category = "분류를 골라 주세요.";
+    return next;
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    const found = validate();
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return;
+
+    const base: Record<string, unknown> = {
+      type,
+      amount: amountNumber,
+      category,
+      paymentType: paymentType || undefined,
+      depositor: depositor.trim(),
+      description: description.trim(),
+    };
+
+    if (type === "TRANSFER") {
+      const from = accounts.find((a) => a.value === fromAccountId);
+      const to = accounts.find((a) => a.value === toAccountId);
+      base.fromAccountId = fromAccountId;
+      base.toAccountId = toAccountId;
+      if (!base.depositor && from && to) base.depositor = `${from.label} → ${to.label}`;
+    } else {
+      base.accountId = accountId;
+    }
+
+    try {
+      const refetchQueries = ["GetTransactionList", "GetAmountSummary", "GetAccountList"];
+      if (mode === "create") {
+        await createMutation({ variables: { input: base }, refetchQueries });
+        toast("거래를 기록했어요");
+        router.push("/transaction");
+      } else {
+        await updateMutation({ variables: { input: { ...base, id: Number(transactionId) } }, refetchQueries });
+        toast("거래를 수정했어요");
+        router.push(`/transaction/detail/${transactionId}`);
+      }
+    } catch (err) {
+      setSubmitError(toFriendlyError((err as Error)?.message));
+    }
+  };
+
+  const tone = type === "INCOME" ? styles.toneIncome : type === "TRANSFER" ? styles.toneTransfer : styles.toneExpense;
+
+  if (mode === "edit" && loadingExisting) {
+    return (
+      <div className={styles.form}>
+        <Skeleton h={120} r={20} />
+        <Skeleton h={220} r={20} />
+      </div>
+    );
+  }
+
   return (
-    <>
-      <Card.Header
-        icon={<Octagon />}
-        title={mode === "create" ? "Create Transaction" : "Edit Transaction"}
-        buttons={
-          <>
-            {mode === "create" && (
-              <button
-                type="button"
-                className={
-                  showQuickActions ? styles.headerToggleButtonActive : styles.headerToggleButton
-                }
-                onClick={() => setShowQuickActions(!showQuickActions)}
-                title={showQuickActions ? "빠른 입력 닫기" : "빠른 입력 열기"}
-              >
-                <Zap size={20} />
-              </button>
-            )}
-            <Link href="/transaction">
-              <ArrowLeft size={20} />
-            </Link>
-          </>
-        }
-      />
-      <Card.Body>
-        {mode === "create" && showQuickActions && (
-          <div className={styles.quickActionsContainer}>
-            <div className={styles.quickActionsContent}>
-              <div className={styles.quickActionsGroup}>
-                <span className={styles.groupLabel}>{PRESET_CATEGORIES.INCOME}</span>
-                <div className={styles.quickActions}>
-                  {getPresetsByCategory("INCOME").map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={styles.presetButton}
-                      onClick={() => handlePresetClick(preset)}
-                    >
-                      <span className={styles.presetEmoji}>{preset.emoji}</span>
-                      <span className={styles.presetName}>{preset.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+    <form className={classNames(styles.form, tone)} onSubmit={handleSubmit} noValidate>
+      {/* ------------------------------------------------ 빠른 입력 */}
+      {mode === "create" && (
+        <div className={styles.presets} aria-label="빠른 입력">
+          {presets.map((p) => (
+            <button key={p.id} type="button" className={styles.preset} onClick={() => applyPreset(p)}>
+              <span aria-hidden>{p.emoji}</span>
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
 
-              <div className={styles.quickActionsGroup}>
-                <span className={styles.groupLabel}>{PRESET_CATEGORIES.FIXED_EXPENSE}</span>
-                <div className={styles.quickActions}>
-                  {getPresetsByCategory("FIXED_EXPENSE").map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={styles.presetButton}
-                      onClick={() => handlePresetClick(preset)}
-                    >
-                      <span className={styles.presetEmoji}>{preset.emoji}</span>
-                      <span className={styles.presetName}>{preset.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+      {/* ------------------------------------------------ 금액 카드 */}
+      <section className={styles.amountCard}>
+        <Segmented
+          value={type}
+          onChange={(v) => {
+            setType(v);
+            setErrors({});
+          }}
+          options={TYPE_OPTIONS}
+          block
+          ariaLabel="거래 유형"
+        />
 
-              <div className={styles.quickActionsGroup}>
-                <span className={styles.groupLabel}>{PRESET_CATEGORIES.FREQUENT}</span>
-                <div className={styles.quickActions}>
-                  {getPresetsByCategory("FREQUENT").map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={styles.presetButton}
-                      onClick={() => handlePresetClick(preset)}
-                    >
-                      <span className={styles.presetEmoji}>{preset.emoji}</span>
-                      <span className={styles.presetName}>{preset.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+        <label className={styles.amountLabel} htmlFor="amount">
+          {type === "INCOME" ? "받은 금액" : type === "TRANSFER" ? "옮길 금액" : "쓴 금액"}
+        </label>
+        <div className={classNames(styles.amountInputWrap, errors.amount && styles.amountInvalid)}>
+          <input
+            id="amount"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="0"
+            className={classNames(styles.amountInput, "tabular")}
+            value={amount ? formatNumber(Number(amount)) : ""}
+            onChange={(e) => {
+              setAmount(digitsOnly(e.target.value).slice(0, 13));
+              clearError("amount");
+            }}
+          />
+          <span className={styles.amountUnit}>원</span>
+        </div>
+        {errors.amount && <p className={styles.amountError}>{errors.amount}</p>}
 
-              <div className={styles.quickActionsGroup}>
-                <span className={styles.groupLabel}>{PRESET_CATEGORIES.TRANSFER}</span>
-                <div className={styles.quickActions}>
-                  {getPresetsByCategory("TRANSFER").map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={styles.presetButton}
-                      onClick={() => handlePresetClick(preset)}
-                    >
-                      <span className={styles.presetEmoji}>{preset.emoji}</span>
-                      <span className={styles.presetName}>{preset.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+        <div className={styles.amountSteps}>
+          {AMOUNT_STEPS.map((step) => (
+            <button
+              key={step}
+              type="button"
+              className={ui.chip}
+              onClick={() => {
+                setAmount(String(amountNumber + step));
+                clearError("amount");
+              }}
+            >
+              +{step >= 1_000_000 ? `${step / 1_000_000}00만` : `${step / 10_000}만`}
+            </button>
+          ))}
+          {amount && (
+            <button type="button" className={ui.chip} onClick={() => setAmount("")}>
+              지우기
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* ------------------------------------------------ 계좌 */}
+      <section className={styles.section}>
+        {accountsLoading && accounts.length === 0 ? (
+          <Skeleton h={64} r={14} />
+        ) : accounts.length === 0 ? (
+          <p className={styles.noAccount}>
+            등록된 계좌가 없어요. <a href="/accounts/new">계좌를 먼저 추가</a>해 주세요.
+          </p>
+        ) : type === "TRANSFER" ? (
+          <div className={styles.transfer}>
+            <Field label="보내는 계좌" required error={errors.from}>
+              <AccountPicker
+                accounts={accounts}
+                value={fromAccountId}
+                invalid={!!errors.from}
+                onChange={(id) => {
+                  setFromAccountId(id);
+                  if (id === toAccountId) setToAccountId(null);
+                  clearError("from");
+                }}
+              />
+            </Field>
+            <div className={styles.transferArrow} aria-hidden>
+              <ArrowDown size={18} />
             </div>
+            <Field label="받는 계좌" required error={errors.to}>
+              <AccountPicker
+                accounts={accounts}
+                value={toAccountId}
+                disabledId={fromAccountId}
+                invalid={!!errors.to}
+                onChange={(id) => {
+                  setToAccountId(id);
+                  clearError("to");
+                }}
+              />
+            </Field>
           </div>
+        ) : (
+          <Field label={type === "INCOME" ? "받은 계좌" : "쓴 계좌"} required error={errors.account}>
+            <AccountPicker
+              accounts={accounts}
+              value={accountId}
+              invalid={!!errors.account}
+              onChange={(id) => {
+                setAccountId(id);
+                clearError("account");
+              }}
+            />
+          </Field>
+        )}
+      </section>
+
+      {/* ------------------------------------------------ 분류 */}
+      <section className={styles.section}>
+        <Field label="분류" required error={errors.category}>
+          <div className={classNames(styles.categoryGrid, errors.category && styles.invalidGroup)}>
+            {categories.map((c) => {
+              const Icon = categoryIcons[c.value as TransactionCategory];
+              const active = c.value === category;
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={classNames(styles.categoryItem, active && styles.categoryItemActive)}
+                  onClick={() => {
+                    setCategory(c.value);
+                    clearError("category");
+                  }}
+                >
+                  <span className={styles.categoryIcon}>{Icon && <Icon size={18} />}</span>
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+        </Field>
+      </section>
+
+      {/* ------------------------------------------------ 상세 */}
+      <section className={classNames(styles.section, styles.detailGrid)}>
+        {type !== "TRANSFER" && (
+          <Field label="결제 수단" required error={errors.payment} htmlFor="paymentType">
+            <select
+              id="paymentType"
+              className={classNames(ui.control, errors.payment && ui.controlInvalid)}
+              value={paymentType}
+              onChange={(e) => {
+                setPaymentType(e.target.value);
+                clearError("payment");
+              }}
+            >
+              <option value="" disabled>
+                선택하세요
+              </option>
+              {payments.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </Field>
         )}
 
-        <Form ref={formRef} onSubmit={handleSubmit}>
-          <Form.Item label="금액">
-            <Input name="amount" type="number" defaultValue={init && init.amount} />
-          </Form.Item>
-
-          <Form.Item label="거래 유형" name="type">
-            <RadioGroup name="type" value={selected} onChange={setSelected}>
-              <Radio value="EXPENSE">지출</Radio>
-              <Radio value="INCOME">수익</Radio>
-              <Radio value="TRANSFER">내 계좌 간 거래</Radio>
-            </RadioGroup>
-          </Form.Item>
-
-          {selected !== "TRANSFER" && (
-            <Form.Item
-              label={
-                selected === "INCOME"
-                  ? "출처 (누구에게 받았나요?)"
-                  : selected === "EXPENSE"
-                    ? "사용 (어디에 지불했나요?)"
-                    : "거래자"
-              }
-            >
-              <Input name="depositor" type="text" defaultValue={init && init.depositor} />
-            </Form.Item>
-          )}
-
-          {selected === "TRANSFER" ? (
-            <div className={styles.transferGroup}>
-              <Form.Item label="보낼 계좌" name="fromAccountId">
-                <Select name="fromAccountId" value={init?.fromAccountId} onChange={() => {}}>
-                  {accounts.map(({ value, label }) => (
-                    <Select.Option key={value} value={value}>
-                      {label}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-
-              <Form.Item label="받을 계좌" name="toAccountId">
-                <Select name="toAccountId" value={init?.toAccountId} onChange={() => {}}>
-                  {accounts?.map(({ value, label }) => (
-                    <Select.Option key={value} value={value}>
-                      {label}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </div>
-          ) : selected === "INCOME" ? (
-            <Form.Item label="수령 계좌" name="accountId">
-              <Select
-                name="accountId"
-                value={init?.toAccountId}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setSelectedAccountId(value ? Number(value) : null);
-                }}
-              >
-                {accounts.map(({ value, label }) => (
-                  <Select.Option key={value} value={value}>
-                    {label}
-                  </Select.Option>
-                ))}
-              </Select>
-            </Form.Item>
-          ) : (
-            <Form.Item label="사용 계좌" name="accountId">
-              <Select
-                name="accountId"
-                value={init?.fromAccountId}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setSelectedAccountId(value ? Number(value) : null);
-                }}
-              >
-                {accounts.map(({ value, label }) => (
-                  <Select.Option key={value} value={value}>
-                    {label}
-                  </Select.Option>
-                ))}
-              </Select>
-            </Form.Item>
-          )}
-
-          {/* <Form.Item label="계좌 항목" name="accountField">
-          <select
-            name="accountField"
-            value={init && init.category}
-            style={{ width: "100%", height: "2.75rem" }}
-          >
-            {ACCOUNT_FIELDS.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Form.Item> */}
-
-          <Form.Item label="거래 분류" name="category">
-            <Select name="category" value={init?.category}>
-              {filteredCategories.map(({ value, label }) => (
-                <Select.Option key={value} value={value}>
-                  {label}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Form.Item label="거래 수단" name="paymentType">
-            <Select name="paymentType" value={init?.paymentType} onChange={() => {}}>
-              {filteredPayments.map(({ value, label }) => (
-                <Select.Option key={value} value={value}>
-                  {label}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Form.Item label="거래 설명" name="description">
-            <Textarea name="description" defaultValue={init && init.description} />
-          </Form.Item>
-
-          <div className={styles.formActions}>
-            {createLoading || updateLoading ? (
-              <div className={styles.loadingWrapper}>
-                <LoadingSpinner />
-              </div>
-            ) : (
-              <button className={styles.submitButton} type="submit">
-                {mode === "create" ? "등록하기" : "수정하기"}
-              </button>
-            )}
+        <Field
+          label="날짜"
+          badge={<NeedsBuildBadge />}
+          hint="지금은 기록한 시각으로 저장돼요. 거래일 필드(transactedAt)가 서버에 추가되면 날짜를 고를 수 있어요."
+        >
+          <div className={classNames(ui.control, styles.dateFake)} aria-disabled>
+            <CalendarDays size={16} />
+            {mode === "create" ? "오늘 (기록 시각)" : "기존 기록 시각 유지"}
           </div>
-        </Form>
-      </Card.Body>
-    </>
+        </Field>
+
+        <Field
+          label={type === "INCOME" ? "보낸 사람 / 출처" : type === "TRANSFER" ? "이체 이름" : "사용처"}
+          htmlFor="depositor"
+          hint={type === "TRANSFER" ? "비워두면 '보내는 계좌 → 받는 계좌'로 저장돼요." : undefined}
+        >
+          <input
+            id="depositor"
+            className={ui.control}
+            placeholder={type === "INCOME" ? "예: 회사, 친구" : type === "TRANSFER" ? "예: 적금 납입" : "예: 스타벅스"}
+            value={depositor}
+            maxLength={50}
+            onChange={(e) => setDepositor(e.target.value)}
+          />
+        </Field>
+
+        <Field label="메모" htmlFor="description">
+          <textarea
+            id="description"
+            className={ui.control}
+            placeholder="기억해 둘 내용을 적어 주세요"
+            value={description}
+            maxLength={200}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </Field>
+      </section>
+
+      {/* ------------------------------------------------ 제출 */}
+      {submitError && (
+        <div className={styles.submitError} role="alert">
+          <AlertCircle size={18} />
+          {submitError}
+        </div>
+      )}
+
+      <div className={styles.actions}>
+        <button type="button" className={classNames(ui.btn, ui.btnGhost, ui.btnLg)} onClick={() => router.back()}>
+          취소
+        </button>
+        <button type="submit" className={classNames(ui.btn, ui.btnPrimary, ui.btnLg, styles.submit)} disabled={saving}>
+          {saving
+            ? "저장 중…"
+            : amountNumber > 0
+              ? `${formatKRW(amountNumber)} ${mode === "create" ? "기록하기" : "수정하기"}`
+              : mode === "create"
+                ? "기록하기"
+                : "수정하기"}
+        </button>
+      </div>
+    </form>
   );
 };
 

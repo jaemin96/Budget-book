@@ -1,52 +1,59 @@
-"use client";
-
-import styles from "./authenticationPage.module.scss";
+import { ArrowLeftRight, ChartPie, Landmark } from "lucide-react";
 import { UserAuthForm } from "./components/UserAuthForm";
+import styles from "./authenticationPage.module.scss";
 
-const MAIN_DESCRIPTION = "Simple money tracking, easier budgeting";
-const SUB_DESCRIPTION = "© 2025 by Jaemin Kim";
-
-const LoginForm: React.FC = () => {
-  return (
-    <div className={styles.formContainer}>
-      <div className={styles.header}>
-        <h1>Budget Book</h1>
-        <p>Enter your email</p>
-      </div>
-      <UserAuthForm />
-      <p className={styles.terms}>By Jaemin Kim</p>
-    </div>
-  );
-};
-
-const LoginFormLogo: React.FC = () => {
-  return <div className={styles.logo}>Budget Book</div>;
-};
+const FEATURES = [
+  { icon: Landmark, title: "계좌별 자산 한눈에", text: "사용 가능 · 적금 · 투자 · 결제 예정까지 나눠서" },
+  { icon: ArrowLeftRight, title: "돈의 흐름 기록", text: "지출, 수입, 내 계좌 간 이체를 몇 번의 탭으로" },
+  { icon: ChartPie, title: "이번 달 흐름 파악", text: "어디에 얼마나 썼는지 분류별로" },
+];
 
 export default function AuthenticationPage() {
   return (
-    <>
-      {/* Mobile View */}
-      <div className={styles.mobileContainer}>
-        <LoginForm />
-      </div>
+    <div className={styles.page}>
+      <aside className={styles.brandPanel}>
+        <div className={styles.brand}>
+          <span className={styles.brandMark}>B</span>
+          Budget Book
+        </div>
 
-      {/* Desktop View */}
-      <div className={styles.pageContainer}>
-        <div className={styles.leftPanel}>
-          <div className={styles.overlay}></div>
-          <div className={styles.quote}>
-            <blockquote>
-              <p className={styles.mainText}>{MAIN_DESCRIPTION}</p>
-              <span className={styles.subText}>{SUB_DESCRIPTION}</span>
-            </blockquote>
+        <div className={styles.pitch}>
+          <h1>
+            내 돈의 흐름을
+            <br />
+            <em>한눈에.</em>
+          </h1>
+          <p>계좌, 거래, 자산을 한곳에서 관리하는 개인 가계부</p>
+        </div>
+
+        <ul className={styles.features}>
+          {FEATURES.map(({ icon: Icon, title, text }) => (
+            <li key={title}>
+              <span className={styles.featureIcon}>
+                <Icon size={18} />
+              </span>
+              <div>
+                <strong>{title}</strong>
+                <span>{text}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <p className={styles.copyright}>© {new Date().getFullYear()} Jaemin Kim</p>
+      </aside>
+
+      <main className={styles.formPanel}>
+        <div className={styles.formBox}>
+          <div className={styles.mobileBrand}>
+            <span className={styles.brandMark}>B</span>
+            Budget Book
           </div>
+          <h2 className={styles.formTitle}>로그인</h2>
+          <p className={styles.formSub}>이메일과 비밀번호로 가계부에 들어가요.</p>
+          <UserAuthForm />
         </div>
-
-        <div className={styles.rightPanel}>
-          <LoginForm />
-        </div>
-      </div>
-    </>
+      </main>
+    </div>
   );
 }

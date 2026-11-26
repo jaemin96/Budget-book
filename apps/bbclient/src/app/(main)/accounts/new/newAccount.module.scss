@@ -1,0 +1,119 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 720px;
+}
+
+.section {
+  padding: 1.25rem;
+  border-radius: var(--bb-radius-lg);
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+}
+
+.sectionTitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 0.85rem;
+}
+
+.required {
+  color: var(--bb-accent);
+}
+
+.bankGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.5rem;
+}
+
+.bank {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.9rem 0.5rem;
+  border-radius: 14px;
+  background: var(--bb-surface-2);
+  border: 1px solid var(--bb-border);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--bb-text-2);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover {
+    border-color: var(--bb-border-strong);
+  }
+}
+
+.bankActive {
+  border-color: var(--bb-accent);
+  background: var(--bb-accent-soft);
+  color: var(--bb-text);
+}
+
+.check {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  color: var(--bb-accent);
+}
+
+.balanceGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.moneyInput {
+  position: relative;
+
+  input {
+    padding-right: 2.25rem;
+    text-align: right;
+  }
+
+  span {
+    position: absolute;
+    right: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.85rem;
+    color: var(--bb-text-3);
+  }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bb-border);
+
+  span {
+    color: var(--bb-text-3);
+    font-size: 0.9rem;
+  }
+  strong {
+    font-size: 1.25rem;
+    font-weight: 900;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.submit {
+  flex: 1;
+}

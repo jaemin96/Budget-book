@@ -30,7 +30,10 @@ const httpLink = new HttpLink({
 //   return forward(operation);
 // });
 
-const errorLink = onError(({ networkError, graphQLErrors }) => {
+const errorLink = onError(({ networkError, graphQLErrors, operation }) => {
+  // 로그인 실패(UNAUTHENTICATED)는 폼에서 메시지로 안내하므로 리다이렉트하지 않음
+  if (operation.operationName === "Login") return;
+
   const clearCookie = () => {
     const isProduction = process.env.NODE_ENV === "production";
     const cookieString = isProduction

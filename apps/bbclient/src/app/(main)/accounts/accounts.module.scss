@@ -1,0 +1,176 @@
+.summary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  border-radius: var(--bb-radius-lg);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 211, 110, 0.14), transparent 55%),
+    var(--bb-surface);
+  border: 1px solid var(--bb-border);
+
+  @media (min-width: 900px) {
+    grid-template-columns: 1fr 1.3fr;
+    align-items: center;
+  }
+}
+
+.summaryTotal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+
+  span {
+    font-size: 0.85rem;
+    color: var(--bb-text-3);
+  }
+
+  strong {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+
+  small {
+    font-size: 0.8rem;
+    color: var(--bb-text-3);
+  }
+}
+
+.summaryParts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem 1rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+  }
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.partLabel {
+  color: var(--bb-text-3);
+}
+
+.partValue {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.85rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.1rem;
+  border-radius: 16px;
+  background: var(--bb-surface-2);
+  border: 1px solid var(--bb-border);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.cardName {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-size: 0.95rem;
+  }
+  span {
+    font-size: 0.75rem;
+    color: var(--bb-text-4);
+  }
+}
+
+.cardTotal {
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+
+  small {
+    font-size: 0.6em;
+    margin-left: 0.15rem;
+    color: var(--bb-text-3);
+  }
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bb-surface-3);
+
+  span {
+    height: 100%;
+  }
+}
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+  }
+
+  dt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--bb-text-3);
+  }
+
+  dd {
+    font-weight: 700;
+  }
+}
+
+.addCard {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 16px;
+  border: 1.5px dashed var(--bb-border-strong);
+  color: var(--bb-text-3);
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+
+  &:hover {
+    border-color: var(--bb-accent-line);
+    color: var(--bb-accent);
+  }
+}
