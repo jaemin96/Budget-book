@@ -24,7 +24,6 @@ reviews:
     - "pnpm-workspace.yaml"
     - "turbo.json"
     - "!**/*.md"
-    - "!.changeset/README.md"
     - "!**/*.svg"
     - "!**/*.png"
     - "!**/*.jpg"
