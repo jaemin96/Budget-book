@@ -231,6 +231,7 @@ type Query {
   getTransactionList(input: GetTransactionListInput): GetTransactionListOutput!
   getUser(input: GetUserInput!): GetUserOutput!
   getUserList(input: GetUserListInput): GetUserListOutput!
+  me: GetUserOutput!
 }
 
 enum TransactionCategory {
