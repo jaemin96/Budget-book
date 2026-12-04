@@ -20,7 +20,11 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "vercel-build": "prisma generate && tsc -p tsconfig.build.json",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:backup": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/db-backup.ps1 -Target dev",
+    "db:backup:prod": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/db-backup.ps1 -Target prod",
+    "db:restore": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/db-restore.ps1 -Target dev",
+    "db:restore:prod": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/db-restore.ps1 -Target prod"
   },
   "dependencies": {
     "@apollo/server": "^5.0.0",
