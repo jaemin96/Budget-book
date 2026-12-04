@@ -1,6 +1,6 @@
 name: CI
 
-# 목적: 깨진 코드가 dev/main에 들어가는 것만 막는다 (lint · build · test).
+# 깨진 코드가 dev/main에 못들어가도록 (lint · build · test)
 on:
   pull_request:
     branches: [main, dev]
