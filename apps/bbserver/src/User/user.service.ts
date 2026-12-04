@@ -37,6 +37,7 @@ export class UserService {
   async getUser({ uuid }: GetUserInput): Promise<GetUserOutput> {
     const user = await this.prisma.user.findUnique({
       where: { uuid },
+      omit: { password: true }
     });
 
     return {
@@ -61,6 +62,7 @@ export class UserService {
 
     const users = await this.prisma.user.findMany({
       where,
+      omit: { password: true }
     });
 
     if (!users || users.length === 0) {

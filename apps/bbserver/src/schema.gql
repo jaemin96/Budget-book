@@ -349,7 +349,6 @@ type UserModel {
   email: String!
   id: Float!
   name: String!
-  password: String!
   phone: String
   role: UserRole!
   status: UserStatus!

@@ -13,9 +13,6 @@ export class UserModel {
   email: string;
 
   @Field(() => String)
-  password: string;
-
-  @Field(() => String)
   name: string;
 
   @Field(() => String, { nullable: true })
