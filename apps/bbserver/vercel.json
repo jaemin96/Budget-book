@@ -15,5 +15,8 @@
       "src": "/(.*)",
       "dest": "/api/index.ts"
     }
+  ],
+  "regions": [
+    "sin1"
   ]
 }
