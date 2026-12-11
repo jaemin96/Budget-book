@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { Request } from "express";
+import { getJwtSecret } from "./jwt-secret";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -12,7 +13,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
           return req?.cookies?.token || null;
         },
       ]),
-      secretOrKey: process.env.JWT_SECRET || "dev-secret",
+      secretOrKey: getJwtSecret(),
       ignoreExpiration: false,
     });
   }

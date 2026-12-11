@@ -5,6 +5,7 @@ import { UserModule } from "../User/user.module";
 import { PassportModule } from "@nestjs/passport";
 import { JwtModule } from "@nestjs/jwt";
 import { JwtStrategy } from "./jwt.strategy";
+import { getJwtSecret } from "./jwt-secret";
 import { PrismaService } from "../Prisma/prisma.service";
 
 @Module({
@@ -13,7 +14,7 @@ import { PrismaService } from "../Prisma/prisma.service";
     PassportModule,
     JwtModule.registerAsync({
       useFactory: () => ({
-        secret: process.env.JWT_SECRET || "dev-secret",
+        secret: getJwtSecret(),
         signOptions: { expiresIn: "7d" },
       }),
     }),
