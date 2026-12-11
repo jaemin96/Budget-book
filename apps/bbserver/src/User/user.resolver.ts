@@ -25,6 +25,8 @@ export class UserResolver {
    * @return CreateTransactionOutput
    */
   @Mutation(() => CreateUserOutput)
+  @UseGuards(GqlAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async createUser(@Args("input") input: CreateUserInput): Promise<CreateUserOutput> {
     return this.userService.createUser(input);
   }

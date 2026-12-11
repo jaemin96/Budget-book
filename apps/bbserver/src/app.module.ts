@@ -17,6 +17,7 @@ import { AuthResolver } from "./Auth/auth.resolver";
 import { CustomLogger } from "./common/log/custom-logger.service";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { LoggingInterceptor } from "./common/interceptor";
+import { formatGqlError } from "./common/format-error";
 
 dotenv.config();
 
@@ -32,6 +33,8 @@ const isProd = process.env.NODE_ENV === "production";
       typeDefs: isProd ? readFileSync(join(__dirname, "schema.gql"), "utf-8") : undefined,
       sortSchema: true,
       introspection: true,
+      includeStacktraceInErrorResponses: !isProd,
+      formatError: (error) => formatGqlError(error, isProd),
       context: ({ req, res }) => {
         return { req, res };
       },

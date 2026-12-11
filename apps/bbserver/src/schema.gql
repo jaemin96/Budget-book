@@ -95,12 +95,6 @@ input CreateUserInput {
 
   """사용자 전화번호"""
   phone: String
-
-  """사용자 권한"""
-  role: UserRole! = USER
-
-  """사용자 활성화 여부"""
-  status: UserStatus! = ACTIVE
 }
 
 type CreateUserOutput {
