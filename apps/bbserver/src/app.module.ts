@@ -18,6 +18,7 @@ import { CustomLogger } from "./common/log/custom-logger.service";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { LoggingInterceptor } from "./common/interceptor";
 import { formatGqlError } from "./common/format-error";
+import { ThrottlerModule } from "@nestjs/throttler";
 
 dotenv.config();
 
@@ -38,6 +39,10 @@ const isProd = process.env.NODE_ENV === "production";
       context: ({ req, res }) => {
         return { req, res };
       },
+    }),
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: "default", ttl: 60_000, limit: 100 }],
+      errorMessage: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
     }),
     TransactionModule,
     AccountModule,

@@ -1,5 +1,8 @@
 import { Args, Context, Field, Mutation, ObjectType, Resolver } from "@nestjs/graphql";
+import { UseGuards } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service";
+import { GqlThrottlerGuard } from "./gql-throttler.guard";
 
 @ObjectType()
 class AuthOutput {
@@ -14,7 +17,12 @@ class AuthOutput {
 export class AuthResolver {
   constructor(private readonly authService: AuthService) {}
 
+  /**
+   * @note 로그인 요청은 1분동안 5회 제한
+   */
   @Mutation(() => AuthOutput)
+  @UseGuards(GqlThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async login(
     @Args("email") email: string,
     @Args("password") password: string,

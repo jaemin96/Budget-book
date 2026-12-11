@@ -23,7 +23,7 @@ describe("formatGqlError", () => {
     expect(formatGqlError({ message: "connect ECONNREFUSED db.host:5432" }, true).message).toBe(INTERNAL_ERROR_MESSAGE);
   });
 
-  it.each(["UNAUTHENTICATED", "FORBIDDEN", "BAD_REQUEST", "GRAPHQL_VALIDATION_FAILED"])(
+  it.each(["UNAUTHENTICATED", "FORBIDDEN", "BAD_REQUEST", "GRAPHQL_VALIDATION_FAILED", "TOO_MANY_REQUESTS"])(
     "프로덕션에서 %s 에러는 메시지를 유지하고 code만 남긴다",
     (code) => {
       const error = { message: "접근 권한이 없습니다.", extensions: { code, stacktrace: ["at x"] } };
