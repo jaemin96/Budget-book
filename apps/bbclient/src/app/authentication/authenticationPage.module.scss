@@ -1,145 +1,116 @@
-@use "../../style/abstracts" as *;
-@use "sass:color";
+.page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--bb-bg);
 
-.mobileContainer {
+  @media (min-width: 960px) {
+    grid-template-columns: 1.1fr 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------- brand panel */
+.brandPanel {
+  display: none;
+
+  @media (min-width: 960px) {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2.5rem;
+    padding: 3rem;
+    background:
+      radial-gradient(90% 70% at 85% 10%, rgba(255, 211, 110, 0.35), transparent 60%),
+      radial-gradient(80% 60% at 0% 100%, rgba(255, 146, 8, 0.45), transparent 60%),
+      linear-gradient(160deg, #3a2208 0%, #1d1307 60%, #121212 100%);
+    border-right: 1px solid var(--bb-border);
+  }
+}
+
+.brand,
+.mobileBrand {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  height: 100vh;
-  padding: 1rem;
-  background-color: $budget-card-gray;
-  .formContainer {
-    margin-bottom: 10rem;
-    padding: 1.5rem;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.brandMark {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--bb-accent), var(--bb-yellow));
+  color: #1a1a1a;
+  font-weight: 900;
+}
+
+.pitch {
+  h1 {
+    font-size: clamp(2.6rem, 4.4vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
   }
 
-  @media (min-width: 768px) {
+  p {
+    margin-top: 1rem;
+    font-size: 1.05rem;
+    color: var(--bb-text-2);
+  }
+}
+
+.bb {
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--bb-accent), var(--bb-yellow));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.copyright {
+  margin-top: 2.5rem !important;
+  font-size: 0.78rem !important;
+  color: var(--bb-text-3) !important;
+}
+
+/* ---------------------------------------------------------------- form panel */
+.formPanel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+}
+
+.formBox {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobileBrand {
+  margin-bottom: 2.5rem;
+
+  @media (min-width: 960px) {
     display: none;
   }
 }
 
-.formContainer {
-  padding: 3rem;
-  padding-top: 1rem;
-  margin: 0 auto;
-  max-width: 700px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-
-  @media (min-width: 768px) {
-    min-width: 500px;
-  }
-
-  .header {
-    text-align: center;
-    margin-bottom: 1.5rem;
-    letter-spacing: 2px;
-
-    h1 {
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: $budget-carrot;
-      margin-bottom: 1.5rem;
-    }
-
-    p {
-      font-size: 0.9rem;
-      color: $budget-gray;
-    }
-  }
-
-  .terms {
-    text-align: center;
-    font-size: 0.85rem;
-    color: $budget-dark-gray;
-    margin-top: 1rem;
-
-    a {
-      text-decoration: underline;
-      color: $budget-carrot;
-
-      &:hover {
-        color: #0056c1;
-      }
-    }
-  }
+.formTitle {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.logo {
-  position: relative;
-  z-index: 1;
-  font-size: 1.2rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-
-  .icon {
-    width: 24px;
-    height: 24px;
-    margin-right: 0.5rem;
-  }
-}
-
-.pageContainer {
-  position: relative;
-  display: none;
-
-  @media (min-width: 768px) {
-    height: 100vh;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    justify-content: center;
-  }
-}
-
-.leftPanel {
-  position: relative;
-  display: flex;
-  padding: 2.5rem;
-  height: 100%;
-  flex-direction: column;
-  justify-content: center;
-  color: $budget-black;
-  background-color: $budget-carrot;
-
-  .overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.4);
-    z-index: 0;
-  }
-
-  .quote {
-    position: relative;
-    z-index: 1;
-
-    blockquote {
-      margin: 0;
-
-      .mainText {
-        font-size: 1.75rem; // 약간 큼 (28px 정도)
-        font-weight: 600;
-        line-height: 1.4;
-        margin-bottom: 0.75rem;
-        color: white;
-      }
-
-      .subText {
-        font-size: 0.95rem;
-        font-weight: 400;
-        color: rgba(255, 255, 255, 0.8);
-      }
-    }
-  }
-}
-
-.rightPanel {
-  display: flex;
-  height: 100%;
-  max-width: 700px;
-  background-color: $budget-card-gray;
+.formSub {
+  margin: 0.35rem 0 1.75rem;
+  font-size: 0.92rem;
+  color: var(--bb-text-3);
 }

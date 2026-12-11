@@ -1,0 +1,116 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.groupHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--bb-text-3);
+}
+
+.netPositive {
+  color: var(--bb-income);
+}
+.netNegative {
+  color: var(--bb-text-3);
+}
+
+.groupItems {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0.5rem;
+  border-radius: 12px;
+  transition: background 0.15s;
+  min-width: 0;
+
+  &:hover {
+    background: var(--bb-hover);
+  }
+}
+
+.rowCompact {
+  padding: 0.55rem 0.4rem;
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.rowTitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--bb-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rowMeta {
+  font-size: 0.78rem;
+  color: var(--bb-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rowAccount {
+  color: var(--bb-text-4);
+}
+
+.flow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--bb-transfer);
+}
+
+.rowRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  flex-shrink: 0;
+}
+
+.amount {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.amountIncome {
+  color: var(--bb-income);
+}
+.amountExpense {
+  color: var(--bb-text);
+}
+.amountTransfer {
+  color: var(--bb-transfer);
+}
+
+.rowTime {
+  font-size: 0.72rem;
+  color: var(--bb-text-4);
+}

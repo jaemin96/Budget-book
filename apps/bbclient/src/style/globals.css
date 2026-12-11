@@ -1,4 +1,50 @@
+/* ========================================================================== */
+/*  Design tokens — 기존 Budget 팔레트(_variables.scss)를 그대로 CSS 변수로 노출  */
+/* ========================================================================== */
 :root {
+  /* Brand */
+  --bb-accent: #ff9208; /* $budget-carrot */
+  --bb-accent-strong: #ffa733;
+  --bb-accent-soft: rgba(255, 146, 8, 0.12);
+  --bb-accent-line: rgba(255, 146, 8, 0.35);
+  --bb-yellow: #ffd36e; /* $budget-yellow */
+
+  /* Semantic money colors */
+  --bb-income: #3ddc84;
+  --bb-income-soft: rgba(61, 220, 132, 0.12);
+  --bb-expense: #ff5e3a; /* $budget-danger */
+  --bb-expense-soft: rgba(255, 94, 58, 0.12);
+  --bb-transfer: #84a9ff; /* $info-300 */
+  --bb-transfer-soft: rgba(132, 169, 255, 0.12);
+  --bb-hold: #ffd36e;
+
+  /* Surfaces */
+  --bb-bg: #121212; /* $budget-black */
+  --bb-surface: #1a1a1a;
+  --bb-surface-2: #222222;
+  --bb-surface-3: #2a2a2a; /* $budget-surface-gray */
+  --bb-hover: rgba(255, 255, 255, 0.05);
+  --bb-border: rgba(255, 255, 255, 0.08);
+  --bb-border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Text */
+  --bb-text: #f8f9fa; /* $budget-white */
+  --bb-text-2: #c0c6cc; /* $budget-light-gray */
+  --bb-text-3: #8e959c; /* $budget-dark-gray */
+  --bb-text-4: #5f656b;
+
+  /* Shape & motion */
+  --bb-radius-sm: 8px;
+  --bb-radius: 14px;
+  --bb-radius-lg: 20px;
+  --bb-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --bb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layout */
+  --bb-sidebar-w: 248px;
+  --bb-tabbar-h: 64px;
+  --bb-topbar-h: 56px;
+
   --input-padding: 0.85rem;
 }
 
@@ -13,20 +59,26 @@ body {
   height: 100%;
   width: 100%;
   font-size: 16px;
-  background-color: #121212;
-  color: #1a1a1a;
+  background-color: var(--bb-bg);
+  color: var(--bb-text);
   line-height: 1.5;
+  font-family:
+    var(--font-sans),
+    "Apple SD Gothic Neo",
+    "Malgun Gothic",
+    system-ui,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  word-break: keep-all;
 }
 
 html,
 body,
 #__next {
-  height: 100%;
   margin: 0;
   padding: 0;
-  overflow-x: hidden; /* 좌우 스크롤 방지 */
+  overflow-x: hidden;
 }
 
 a {
@@ -42,18 +94,51 @@ ol {
 button {
   all: unset;
   cursor: pointer;
+  box-sizing: border-box;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--bb-accent);
+  outline-offset: 2px;
+  border-radius: var(--bb-radius-sm);
 }
 
 input,
-textarea {
+textarea,
+select {
   border: none;
   outline: none;
   font-family: inherit;
   font-size: inherit;
+  color: inherit;
 }
 
 img,
 picture {
   max-width: 100%;
   display: block;
+}
+
+/* 금액 숫자는 자릿수 정렬 */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--bb-accent-soft);
+  color: var(--bb-text);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--bb-surface-3);
+  border-radius: 10px;
+  border: 2px solid var(--bb-bg);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }

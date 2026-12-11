@@ -1,52 +1,39 @@
-"use client";
-
-import styles from "./authenticationPage.module.scss";
 import { UserAuthForm } from "./components/UserAuthForm";
+import styles from "./authenticationPage.module.scss";
 
-const MAIN_DESCRIPTION = "Simple money tracking, easier budgeting";
-const SUB_DESCRIPTION = "© 2025 by Jaemin Kim";
-
-const LoginForm: React.FC = () => {
-  return (
-    <div className={styles.formContainer}>
-      <div className={styles.header}>
-        <h1>Budget Book</h1>
-        <p>Enter your email</p>
-      </div>
-      <UserAuthForm />
-      <p className={styles.terms}>By Jaemin Kim</p>
-    </div>
-  );
-};
-
-const LoginFormLogo: React.FC = () => {
-  return <div className={styles.logo}>Budget Book</div>;
-};
+/** 대문자 B만 강조 — Budget Book의 BB */
+const B = () => <b className={styles.bb}>B</b>;
 
 export default function AuthenticationPage() {
   return (
-    <>
-      {/* Mobile View */}
-      <div className={styles.mobileContainer}>
-        <LoginForm />
-      </div>
+    <div className={styles.page}>
+      <aside className={styles.brandPanel}>
+        <div className={styles.brand}>
+          <span className={styles.brandMark}>B</span>
+          Budget Book
+        </div>
 
-      {/* Desktop View */}
-      <div className={styles.pageContainer}>
-        <div className={styles.leftPanel}>
-          <div className={styles.overlay}></div>
-          <div className={styles.quote}>
-            <blockquote>
-              <p className={styles.mainText}>{MAIN_DESCRIPTION}</p>
-              <span className={styles.subText}>{SUB_DESCRIPTION}</span>
-            </blockquote>
+        <div className={styles.pitch}>
+          <h1>
+            <B />uild <B />etter habits
+            <br />
+            <B />udget <B />ook
+          </h1>
+          <p>작은 기록, 좋은 습관</p>
+          <p className={styles.copyright}>© {new Date().getFullYear()} Jaemin Kim</p>
+        </div>
+      </aside>
+      <main className={styles.formPanel}>
+        <div className={styles.formBox}>
+          <div className={styles.mobileBrand}>
+            <span className={styles.brandMark}>B</span>
+            Budget Book
           </div>
+          <h2 className={styles.formTitle}>로그인</h2>
+          <p className={styles.formSub}>이메일과 비밀번호로 가계부에 들어가요.</p>
+          <UserAuthForm />
         </div>
-
-        <div className={styles.rightPanel}>
-          <LoginForm />
-        </div>
-      </div>
-    </>
+      </main>
+    </div>
   );
 }

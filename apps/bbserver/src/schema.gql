@@ -95,12 +95,6 @@ input CreateUserInput {
 
   """사용자 전화번호"""
   phone: String
-
-  """사용자 권한"""
-  role: UserRole! = USER
-
-  """사용자 활성화 여부"""
-  status: UserStatus! = ACTIVE
 }
 
 type CreateUserOutput {
@@ -231,6 +225,7 @@ type Query {
   getTransactionList(input: GetTransactionListInput): GetTransactionListOutput!
   getUser(input: GetUserInput!): GetUserOutput!
   getUserList(input: GetUserListInput): GetUserListOutput!
+  me: GetUserOutput!
 }
 
 enum TransactionCategory {
@@ -349,7 +344,6 @@ type UserModel {
   email: String!
   id: Float!
   name: String!
-  password: String!
   phone: String
   role: UserRole!
   status: UserStatus!

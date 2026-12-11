@@ -45,7 +45,7 @@ export const TransactionPaymentTypeLabels: Record<
 };
 
 export const TransactionTypeLabels: Record<TransactionType, string> = {
-  INCOME: "입금",
-  EXPENSE: "출금",
-  TRANSFER: "내 계좌 거래",
+  INCOME: "수입",
+  EXPENSE: "지출",
+  TRANSFER: "이체",
 };

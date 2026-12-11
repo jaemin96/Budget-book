@@ -1,0 +1,413 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ---------------------------------------------------------------- Greeting */
+.greeting {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.greetingEyebrow {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bb-accent);
+}
+
+.greetingTitle {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+
+  @media (max-width: 1023px) {
+    font-size: 1.4rem;
+  }
+}
+
+/* ---------------------------------------------------------------- Top grid */
+.topGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+
+  @media (min-width: 900px) {
+    grid-template-columns: 1.45fr 1fr;
+  }
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 1.5rem;
+  border-radius: var(--bb-radius-lg);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 211, 110, 0.18), transparent 55%),
+    linear-gradient(140deg, #2a1d0c 0%, #1c1609 55%, var(--bb-surface) 100%);
+  border: 1px solid var(--bb-accent-line);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.heroHead,
+.flowHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.heroLabel {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--bb-text-2);
+}
+
+.heroLink {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--bb-text-3);
+
+  &:hover {
+    color: var(--bb-accent);
+  }
+}
+
+.heroAmount {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--bb-text);
+  line-height: 1.1;
+}
+
+.heroUnit {
+  font-size: 0.5em;
+  font-weight: 700;
+  margin-left: 0.2rem;
+  color: var(--bb-text-2);
+}
+
+.stackBar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  gap: 2px;
+
+  span {
+    display: block;
+    height: 100%;
+    transition: width 0.6s var(--bb-ease);
+  }
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem 1rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    min-width: 0;
+  }
+}
+
+.legendMuted {
+  opacity: 0.45;
+}
+
+.legendDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legendLabel {
+  color: var(--bb-text-3);
+}
+
+.legendValue {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--bb-text);
+}
+
+/* ---------------------------------------------------------------- Flow card */
+.flowCard {
+  padding: 1.5rem;
+  border-radius: var(--bb-radius-lg);
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.flowNote {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--bb-text-4);
+  border: 1px solid var(--bb-border);
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  cursor: help;
+}
+
+.flowNet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.flowNetLabel {
+  font-size: 0.8rem;
+  color: var(--bb-text-3);
+}
+
+.flowNetValue {
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--bb-income);
+}
+
+.negative {
+  color: var(--bb-expense);
+}
+
+.flowRows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.flowRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.flowRowHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--bb-text-3);
+  }
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+.budgetTeaser {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  background: var(--bb-surface-2);
+  font-size: 0.8rem;
+  color: var(--bb-text-3);
+  transition: background 0.15s;
+
+  span:first-of-type {
+    flex: 1;
+  }
+
+  &:hover {
+    background: var(--bb-surface-3);
+    color: var(--bb-text-2);
+  }
+}
+
+/* ---------------------------------------------------------------- Quick actions */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+}
+
+.quickItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+
+  &:hover {
+    background: var(--bb-surface-2);
+    border-color: var(--bb-border-strong);
+  }
+  &:active {
+    transform: scale(0.98);
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.85rem 0.25rem;
+  }
+}
+
+.quickIcon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quickLabel {
+  font-size: 0.9rem;
+  font-weight: 700;
+
+  @media (max-width: 640px) {
+    font-size: 0.75rem;
+  }
+}
+
+.tone_expense .quickIcon {
+  background: var(--bb-expense-soft);
+  color: var(--bb-expense);
+}
+.tone_income .quickIcon {
+  background: var(--bb-income-soft);
+  color: var(--bb-income);
+}
+.tone_transfer .quickIcon {
+  background: var(--bb-transfer-soft);
+  color: var(--bb-transfer);
+}
+.tone_accent .quickIcon {
+  background: var(--bb-accent-soft);
+  color: var(--bb-accent);
+}
+
+/* ---------------------------------------------------------------- Bottom grid */
+.bottomGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  align-items: start;
+
+  @media (min-width: 900px) {
+    grid-template-columns: 1.45fr 1fr;
+  }
+}
+
+.recent {
+  min-height: 200px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.accountList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.accountItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.accountMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.accountName {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.accountSub {
+  font-size: 0.75rem;
+  color: var(--bb-text-3);
+}
+
+.accountTotal {
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.catList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.catItem {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.catMain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.catHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+
+  span {
+    color: var(--bb-text-2);
+  }
+  strong {
+    font-weight: 700;
+  }
+}
+
+.muted {
+  font-size: 0.85rem;
+  color: var(--bb-text-3);
+  padding: 0.5rem 0;
+}
+
+.inlineCta {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--bb-accent);
+}

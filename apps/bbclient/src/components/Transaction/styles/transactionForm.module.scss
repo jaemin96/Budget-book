@@ -1,0 +1,340 @@
+.form {
+  --tone: var(--bb-expense);
+  --tone-soft: var(--bb-expense-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 720px;
+}
+
+.toneExpense {
+  --tone: var(--bb-expense);
+  --tone-soft: var(--bb-expense-soft);
+}
+.toneIncome {
+  --tone: var(--bb-income);
+  --tone-soft: var(--bb-income-soft);
+}
+.toneTransfer {
+  --tone: var(--bb-transfer);
+  --tone-soft: var(--bb-transfer-soft);
+}
+
+/* ---------------------------------------------------------------- presets */
+.presets {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  height: 2.2rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--bb-text-2);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover {
+    border-color: var(--bb-accent-line);
+    background: var(--bb-surface-2);
+  }
+}
+
+/* ---------------------------------------------------------------- amount */
+.amountCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.25rem;
+  border-radius: var(--bb-radius-lg);
+  background: linear-gradient(160deg, var(--tone-soft), transparent 70%), var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  transition: background 0.3s;
+}
+
+.amountLabel {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bb-text-3);
+}
+
+.amountInputWrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  border-bottom: 2px solid var(--bb-border-strong);
+  padding-bottom: 0.35rem;
+  transition: border-color 0.15s;
+
+  &:focus-within {
+    border-color: var(--tone);
+  }
+}
+
+.amountInvalid {
+  border-color: var(--bb-expense) !important;
+}
+
+.amountInput {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  font-size: clamp(2rem, 7vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--tone);
+
+  &::placeholder {
+    color: var(--bb-text-4);
+  }
+}
+
+.amountUnit {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--bb-text-3);
+}
+
+.amountError {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--bb-expense);
+}
+
+.amountSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+/* ---------------------------------------------------------------- sections */
+.section {
+  padding: 1.25rem;
+  border-radius: var(--bb-radius-lg);
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+
+  @media (max-width: 640px) {
+    padding: 1rem;
+  }
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.noAccount {
+  font-size: 0.9rem;
+  color: var(--bb-text-3);
+
+  a {
+    color: var(--bb-accent);
+    font-weight: 700;
+  }
+}
+
+.invalidGroup {
+  border-radius: 14px;
+  outline: 1px solid rgba(255, 94, 58, 0.55);
+  outline-offset: 4px;
+}
+
+/* ---------------------------------------------------------------- accounts */
+.accountGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.5rem;
+}
+
+.accountCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 14px;
+  background: var(--bb-surface-2);
+  border: 1px solid var(--bb-border);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover:not(:disabled) {
+    border-color: var(--bb-border-strong);
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+}
+
+.accountCardActive {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+
+  &:hover:not(:disabled) {
+    border-color: var(--tone);
+  }
+}
+
+.accountCardText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.accountCardName {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--bb-text);
+}
+
+.accountCardBalance {
+  font-size: 0.75rem;
+  color: var(--bb-text-3);
+}
+
+.accountCheck {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.55rem;
+  color: var(--tone);
+}
+
+.transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.transferArrow {
+  align-self: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bb-transfer-soft);
+  color: var(--bb-transfer);
+}
+
+/* ---------------------------------------------------------------- categories */
+.categoryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 0.5rem;
+}
+
+.categoryItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.7rem 0.25rem;
+  border-radius: 14px;
+  background: var(--bb-surface-2);
+  border: 1px solid var(--bb-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--bb-text-2);
+  text-align: center;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+
+  &:hover {
+    border-color: var(--bb-border-strong);
+    color: var(--bb-text);
+  }
+}
+
+.categoryIcon {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bb-surface-3);
+}
+
+.categoryItemActive {
+  border-color: var(--bb-accent);
+  background: var(--bb-accent-soft);
+  color: var(--bb-accent);
+
+  .categoryIcon {
+    background: var(--bb-accent);
+    color: #1a1a1a;
+  }
+}
+
+/* ---------------------------------------------------------------- misc */
+.dateFake {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--bb-text-3);
+  cursor: not-allowed;
+}
+
+.submitError {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: var(--bb-expense-soft);
+  border: 1px solid rgba(255, 94, 58, 0.35);
+  color: var(--bb-expense);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 0;
+  background: linear-gradient(transparent, var(--bb-bg) 30%);
+
+  @media (max-width: 1023px) {
+    bottom: calc(var(--bb-tabbar-h) + env(safe-area-inset-bottom));
+  }
+}
+
+.submit {
+  flex: 1;
+}

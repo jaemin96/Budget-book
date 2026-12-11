@@ -1,26 +1,29 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Noto_Sans_KR } from "next/font/google";
 import "../style/globals.css";
-import styles from "./styles/layout.module.scss";
 import { Providers } from "@/app/providers";
-import classNames from "classnames";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const notoSans = Noto_Sans_KR({
+  variable: "--font-sans",
+  weight: ["400", "500", "600", "700", "800", "900"],
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
   title: "Budget Book",
-  description: "Manage my transaction and assets",
+  description: "내 돈의 흐름을 한눈에 — 계좌, 거래, 자산을 관리하는 가계부",
   icons: {
     icon: "/favicon.svg",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#121212",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -29,11 +32,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        <main className={classNames(styles.layout)}>
-          <Providers>{children}</Providers>
-        </main>
+    <html lang="ko">
+      <body className={notoSans.variable}>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

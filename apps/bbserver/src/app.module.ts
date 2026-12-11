@@ -17,6 +17,8 @@ import { AuthResolver } from "./Auth/auth.resolver";
 import { CustomLogger } from "./common/log/custom-logger.service";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { LoggingInterceptor } from "./common/interceptor";
+import { formatGqlError } from "./common/format-error";
+import { ThrottlerModule } from "@nestjs/throttler";
 
 dotenv.config();
 
@@ -26,15 +28,21 @@ const isProd = process.env.NODE_ENV === "production";
   imports: [
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
-      playground: true,
+      playground: !isProd,
       path: "/api/graphql",
       autoSchemaFile: isProd ? false : join(process.cwd(), "src/schema.gql"),
       typeDefs: isProd ? readFileSync(join(__dirname, "schema.gql"), "utf-8") : undefined,
       sortSchema: true,
-      introspection: true,
+      introspection: !isProd,
+      includeStacktraceInErrorResponses: !isProd,
+      formatError: (error) => formatGqlError(error, isProd),
       context: ({ req, res }) => {
         return { req, res };
       },
+    }),
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: "default", ttl: 60_000, limit: 100 }],
+      errorMessage: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
     }),
     TransactionModule,
     AccountModule,

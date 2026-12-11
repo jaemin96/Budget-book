@@ -1,4 +1,4 @@
-import { Injectable, HttpException, HttpStatus } from "@nestjs/common";
+import { Injectable, HttpException, HttpStatus, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "src/Prisma/prisma.service";
 import {
   CreateTransactionInput,
@@ -13,9 +13,27 @@ import {
 import { TransactionModel } from "./model";
 import { Prisma } from "@prisma/client";
 
+type PrismaClientLike = Prisma.TransactionClient | PrismaService;
+
 @Injectable()
 export class TransactionService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private async assertOwnAccounts(
+    prisma: PrismaClientLike,
+    userId: number,
+    accountIds: (number | null | undefined)[],
+  ): Promise<void> {
+    const ids = [...new Set(accountIds.filter((id): id is number => typeof id === "number"))];
+    if (ids.length === 0) return;
+
+    const owned = await prisma.account.count({
+      where: { id: { in: ids }, userId, deletedAt: null },
+    });
+    if (owned !== ids.length) {
+      throw new NotFoundException("계좌를 찾을 수 없습니다.");
+    }
+  }
 
   /**
    * 입출금 항목 추가
@@ -41,6 +59,8 @@ export class TransactionService {
      * transaction - 거래 관련 테이블명
      */
     const tx = await this.prisma.$transaction(async (prisma) => {
+      await this.assertOwnAccounts(prisma, userId, [fromAccountId, toAccountId, accountId]);
+
       const transactionData = { ...input };
       delete transactionData.accountId;
 
@@ -82,7 +102,7 @@ export class TransactionService {
           }
 
           await prisma.account.update({
-            where: { id: accountId },
+            where: { userId, id: accountId },
             data: updateData,
           });
         }
@@ -117,18 +137,6 @@ export class TransactionService {
           updateData[accountField] = { increment: change };
         }
 
-        // 먼저 해당 계좌가 이 사용자의 것인지 확인
-        const account = await prisma.account.findFirst({
-          where: { userId, id: accountId },
-        });
-
-        if (!account) {
-          throw new HttpException(
-            `Account with id ${accountId} not found for user ${userId}`,
-            HttpStatus.NOT_FOUND,
-          );
-        }
-
         await prisma.account.update({
           where: { userId, id: accountId },
           data: updateData,
@@ -145,14 +153,23 @@ export class TransactionService {
    * 입출금 항목 수정
    */
   async updateTransaction(userId: number, input: UpdateTransactionInput): Promise<UpdateTransactionOutput> {
-    const transaction = await this.prisma.transaction.update({
-      where: {
-        userId,
-        id: input.id,
-      },
-      data: {
-        ...input,
-      },
+    const { id, accountId, ...data } = input;
+    if (accountId !== undefined && data.fromAccountId === undefined) {
+      data.fromAccountId = accountId;
+    }
+
+    const transaction = await this.prisma.$transaction(async (prisma) => {
+      const existing = await prisma.transaction.findFirst({ where: { userId, id }, select: { id: true } });
+      if (!existing) {
+        throw new NotFoundException("입출금 내역이 존재 하지 않습니다.");
+      }
+
+      await this.assertOwnAccounts(prisma, userId, [data.fromAccountId, data.toAccountId]);
+
+      return prisma.transaction.update({
+        where: { userId, id },
+        data,
+      });
     });
 
     return { id: transaction.id };

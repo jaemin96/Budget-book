@@ -1,304 +1,155 @@
 "use client";
 
-import {
-  Octagon,
-  ArrowLeft,
-  Pencil,
-  CreditCard,
-  Calendar,
-  Coins,
-  ArrowRightLeft,
-  Building2,
-  Tag,
-  RefreshCw,
-  FileText,
-} from "lucide-react";
-import { Card, useForm, Form, Input, RadioGroup, Radio, Select, Textarea } from "@/components";
-import Skeleton from "@/components/Skeleton/Skeleton";
+import { useMemo } from "react";
 import Link from "next/link";
+import { useQuery } from "@apollo/client";
 import classNames from "classnames";
+import { ArrowLeft, ArrowRight, Pencil, ReceiptText, Trash2 } from "lucide-react";
 import { GET_TRANSACTION } from "@/graphql/queries/Transaction";
-import { useMutation, useQuery } from "@apollo/client";
-import styles from "./styles/transaction.module.scss";
-import { useEffect, useState, useMemo } from "react";
 import {
-  TransactionTypeLabels,
-  TransactionPaymentTypeLabels,
   TransactionCategoryLabels,
+  TransactionPaymentTypeLabels,
+  TransactionTypeLabels,
 } from "@/constants/enum";
+import { BankAvatar, CategoryAvatar, EmptyState, NeedsBuildBadge, Skeleton, ui, useToast } from "@/components/ui";
+import { formatFullDateTime, formatSignedAmount } from "@/lib/format";
 import { Transaction } from "@/model/transaction.model";
-import { UPDATE_TRANSACTION } from "@/graphql/mutations/Transaction";
-import { CATEGORY_OPTIONS, PAYMENT_OPTIONS } from "@/constants/data";
 import { useAccounts } from "./hooks/useAccounts";
+import styles from "./styles/transactionDetail.module.scss";
 
 interface TransactionDetailProps {
   transactionId: number;
 }
 
-const convertDate = (date: Date) => {
-  const newDate = new Date(date);
-  return newDate.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
-};
-
 export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => {
-  const [tr, setTr] = useState<Transaction>(); // 현재 거래 정보
-  const [init, setInit] = useState<any>();
-  const [editMode, setEditMode] = useState<boolean>(false);
-  const [selectedType, setSelectedType] = useState<any>();
-  const { formRef, getValues } = useForm<any>();
-  const { accounts } = useAccounts();
-
-  const [updateMutation] = useMutation(UPDATE_TRANSACTION);
-
-  const { data, refetch } = useQuery(GET_TRANSACTION, {
-    variables: {
-      input: {
-        id: transactionId,
-      },
-    },
+  const toast = useToast();
+  const { list: accounts } = useAccounts();
+  const { data, loading, error } = useQuery(GET_TRANSACTION, {
+    variables: { input: { id: transactionId } },
+    fetchPolicy: "cache-and-network",
   });
+  const t: Transaction | undefined = data?.getTransaction?.transaction;
 
-  // 계좌 ID -> 계좌명 매핑
-  const accountMap = useMemo(() => {
-    return accounts.reduce(
-      (acc, account) => {
-        acc[account.value] = account.label;
-        return acc;
-      },
-      {} as Record<number, string>,
-    );
-  }, [accounts]);
+  const accountById = useMemo(() => Object.fromEntries(accounts.map((a) => [a.value, a])), [accounts]);
+  const from = t?.fromAccountId ? accountById[t.fromAccountId as number] : undefined;
+  const to = t?.toAccountId ? accountById[t.toAccountId as number] : undefined;
 
-  const handleEditMode = () => {
-    setEditMode(true);
-  };
-
-  const handleReadMode = () => {
-    setEditMode(false);
-  };
-
-  const handleUpdate = async () => {
-    if (!transactionId) return;
-
-    try {
-      const values = getValues();
-      const params = { ...values, id: +transactionId };
-
-      await updateMutation({
-        variables: {
-          input: { ...params },
-        },
-      });
-
-      setEditMode(false);
-      refetch();
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  useEffect(() => {
-    if (!data?.getTransaction?.transaction) return;
-
-    setTr(data?.getTransaction?.transaction);
-    setInit(data?.getTransaction?.transaction);
-  }, [data]);
-
-  useEffect(() => {
-    setSelectedType(init?.type);
-  }, [init]);
-
-  const renderSkeletonItems = () => (
-    <div className={styles.detailSkeleton}>
-      {[...Array(7)].map((_, index) => (
-        <div key={index} className={styles.skeletonItem}>
-          <Skeleton variant="circular" width={36} height={36} />
-          <div className={styles.detailInfo}>
-            <Skeleton variant="text" width="30%" height={12} />
-            <Skeleton variant="text" width="60%" height={16} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const renderReadMode = () => {
-    if (!tr) return renderSkeletonItems();
-
-    const items = [
-      { Icon: CreditCard, label: "결제수단", value: TransactionPaymentTypeLabels[tr.paymentType] },
-      { Icon: Calendar, label: "날짜", value: convertDate(tr.createdAt) },
-      { Icon: Coins, label: "금액", value: `${tr.amount.toLocaleString()}원`, highlight: true },
-      { Icon: ArrowRightLeft, label: "타입", value: TransactionTypeLabels[tr.type] },
-      ...(tr.fromAccountId || tr.toAccountId
-        ? [
-            {
-              Icon: Building2,
-              label: "거래계좌",
-              value:
-                tr.fromAccountId && tr.toAccountId
-                  ? `${accountMap[tr.fromAccountId] || "알 수 없음"} → ${accountMap[tr.toAccountId] || "알 수 없음"}`
-                  : tr.fromAccountId
-                    ? accountMap[tr.fromAccountId] || "알 수 없음"
-                    : accountMap[tr.toAccountId!] || "계좌 정보 없음",
-            },
-          ]
-        : []),
-      { Icon: Tag, label: "카테고리", value: TransactionCategoryLabels[tr.category] },
-      { Icon: RefreshCw, label: "거래흐름", value: tr.depositor || "-" },
-      { Icon: FileText, label: "설명", value: tr.description || "-" },
-    ];
-
+  if (loading && !t) {
     return (
-      <div className={styles.detailList}>
-        {items.map((item, index) => (
-          <div key={index} className={styles.detailItem}>
-            <div className={styles.detailIcon}>
-              <item.Icon size={18} />
-            </div>
-            <div className={styles.detailInfo}>
-              <div className={styles.detailLabel}>{item.label}</div>
-              <div className={classNames(styles.detailValue, item.highlight && styles.highlight)}>
-                {item.value}
-              </div>
-            </div>
-          </div>
-        ))}
+      <div className={styles.wrap}>
+        <Skeleton h={220} r={20} />
+        <Skeleton h={260} r={20} />
       </div>
     );
-  };
+  }
+
+  if (error || !t) {
+    return (
+      <div className={styles.wrap}>
+        <EmptyState
+          icon={ReceiptText}
+          title="거래를 찾을 수 없어요"
+          text="삭제되었거나 접근할 수 없는 거래예요."
+          action={
+            <Link href="/transaction" className={classNames(ui.btn, ui.btnSecondary, ui.btnSm)}>
+              거래 내역으로
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: "유형", value: TransactionTypeLabels[t.type] },
+    { label: "분류", value: TransactionCategoryLabels[t.category] ?? t.category },
+    ...(t.type !== "TRANSFER"
+      ? [{ label: "결제 수단", value: t.paymentType ? TransactionPaymentTypeLabels[t.paymentType] : "-" }]
+      : []),
+    {
+      label: t.type === "INCOME" ? "보낸 사람 / 출처" : t.type === "TRANSFER" ? "이체 이름" : "사용처",
+      value: t.depositor || "-",
+    },
+    { label: "기록 시각", value: formatFullDateTime(t.createdAt) },
+  ];
+
+  const accountChip = (a?: (typeof accounts)[number]) =>
+    a ? (
+      <span className={styles.accountChip}>
+        <BankAvatar bankName={a.bankName} size={28} />
+        {a.label}
+      </span>
+    ) : (
+      <span className={styles.accountChip}>알 수 없는 계좌</span>
+    );
 
   return (
-    <Card>
-      <Card.Header
-        icon={<Octagon />}
-        title="Transaction Detail"
-        buttons={
-          <Link href="/transaction">
-            <ArrowLeft size={20} />
+    <div className={styles.wrap}>
+      <div className={styles.topNav}>
+        <Link href="/transaction" className={styles.back}>
+          <ArrowLeft size={18} /> 거래 내역
+        </Link>
+        <div className={styles.topActions}>
+          <button
+            type="button"
+            className={classNames(ui.btn, ui.btnDanger, ui.btnSm)}
+            onClick={() => toast("삭제는 서버(deleteTransaction) 구축 후 사용할 수 있어요", "info")}
+          >
+            <Trash2 size={14} /> 삭제 <NeedsBuildBadge />
+          </button>
+          <Link href={`/transaction/${t.id}`} className={classNames(ui.btn, ui.btnPrimary, ui.btnSm)}>
+            <Pencil size={14} /> 수정
           </Link>
-        }
-      />
-      <Card.Body>
-        <div className={styles.detailHeader}>
-          <span className={styles.detailTitle}>거래내역 #{transactionId}</span>
-          <div className={styles.detailActions}>
-            {editMode ? (
-              <>
-                <button
-                  className={classNames(styles.detailButton, styles.detailButtonPrimary)}
-                  onClick={handleUpdate}
-                >
-                  저장
-                </button>
-                <button
-                  className={classNames(styles.detailButton, styles.detailButtonOutline)}
-                  onClick={handleReadMode}
-                >
-                  취소
-                </button>
-              </>
-            ) : (
-              <button
-                className={classNames(styles.detailButton, styles.detailButtonPrimary)}
-                onClick={handleEditMode}
-              >
-                <Pencil size={14} style={{ marginRight: 4 }} />
-                수정
-              </button>
-            )}
-          </div>
         </div>
+      </div>
 
-        {!editMode ? (
-          renderReadMode()
-        ) : (
-          <div className={styles["detail-edit-wrapper"]}>
-            <Form ref={formRef} onSubmit={handleUpdate}>
-              <Form.Item label="결제수단" name="paymentType">
-                <Select name="paymentType" defaultValue={init?.paymentType}>
-                  {PAYMENT_OPTIONS.map(({ value, label }) => (
-                    <Select.Option key={value} value={value}>
-                      {label}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
+      <section
+        className={classNames(styles.hero, {
+          [styles.heroIncome]: t.type === "INCOME",
+          [styles.heroExpense]: t.type === "EXPENSE",
+          [styles.heroTransfer]: t.type === "TRANSFER",
+        })}
+      >
+        <CategoryAvatar category={t.category} type={t.type} size={56} />
+        <p className={styles.heroTitle}>{t.depositor || TransactionCategoryLabels[t.category]}</p>
+        <p className={classNames(styles.heroAmount, "tabular")}>{formatSignedAmount(t.type, t.amount)}</p>
+        <p className={styles.heroDate}>{formatFullDateTime(t.createdAt)}</p>
 
-              <Form.Item label="금액">
-                <Input name="amount" defaultValue={init?.amount} type="number" />
-              </Form.Item>
+        <div className={styles.flow}>
+          {t.type === "TRANSFER" ? (
+            <>
+              {accountChip(from)}
+              <ArrowRight size={18} className={styles.flowArrow} />
+              {accountChip(to)}
+            </>
+          ) : (
+            <>
+              <span className={styles.flowLabel}>{t.type === "INCOME" ? "입금 계좌" : "출금 계좌"}</span>
+              {accountChip(t.type === "INCOME" ? to : from)}
+            </>
+          )}
+        </div>
+      </section>
 
-              <Form.Item label="타입" name="type">
-                <RadioGroup name="type" value={selectedType} onChange={setSelectedType}>
-                  <Radio value="EXPENSE">지출</Radio>
-                  <Radio value="INCOME">수익</Radio>
-                  <Radio value="TRANSFER">내 계좌 간 거래</Radio>
-                </RadioGroup>
-              </Form.Item>
+      <section className={styles.card}>
+        <dl className={styles.rows}>
+          {rows.map((r) => (
+            <div key={r.label} className={styles.row}>
+              <dt>{r.label}</dt>
+              <dd>{r.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-              {selectedType === "TRANSFER" ? (
-                <div className={styles.transferGroup}>
-                  <Form.Item label="보낼 계좌" name="fromAccountId">
-                    <Select name="fromAccountId" defaultValue={init?.fromAccountId}>
-                      {accounts.map(({ value, label }) => (
-                        <Select.Option key={value} value={value}>
-                          {label}
-                        </Select.Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-
-                  <Form.Item label="받을 계좌" name="toAccountId">
-                    <Select name="toAccountId" defaultValue={init?.toAccountId}>
-                      {accounts.map(({ value, label }) => (
-                        <Select.Option key={value} value={value}>
-                          {label}
-                        </Select.Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </div>
-              ) : selectedType === "INCOME" ? (
-                <Form.Item label="수령 계좌" name="toAccountId">
-                  <Select name="toAccountId" defaultValue={init?.toAccountId}>
-                    {accounts.map(({ value, label }) => (
-                      <Select.Option key={value} value={value}>
-                        {label}
-                      </Select.Option>
-                    ))}
-                  </Select>
-                </Form.Item>
-              ) : (
-                <Form.Item label="사용 계좌" name="fromAccountId">
-                  <Select name="fromAccountId" defaultValue={init?.fromAccountId}>
-                    {accounts.map(({ value, label }) => (
-                      <Select.Option key={value} value={value}>
-                        {label}
-                      </Select.Option>
-                    ))}
-                  </Select>
-                </Form.Item>
-              )}
-              <Form.Item label="카테고리" name="category">
-                <Select name="category" defaultValue={init?.category}>
-                  {CATEGORY_OPTIONS.map(({ value, label }) => (
-                    <Select.Option key={value} value={value}>
-                      {label}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-              <Form.Item label="거래흐름">
-                <Input name="depositor" type="text" defaultValue={init && init.depositor} />
-              </Form.Item>
-              <Form.Item label="설명" name="description">
-                <Textarea name="description" defaultValue={init && init.description} />
-              </Form.Item>
-            </Form>
-          </div>
-        )}
-      </Card.Body>
-    </Card>
+      <section className={styles.card}>
+        <h2 className={styles.cardTitle}>메모</h2>
+        <p className={classNames(styles.memo, !t.description && styles.memoEmpty)}>
+          {t.description || "남긴 메모가 없어요."}
+        </p>
+      </section>
+    </div>
   );
 };
+
+export default TransactionDetail;

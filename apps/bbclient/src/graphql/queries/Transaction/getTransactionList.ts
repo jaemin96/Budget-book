@@ -19,6 +19,8 @@ export const GET_TRANSACTION_LIST = gql`
         depositor
         description
         paymentType
+        fromAccountId
+        toAccountId
       }
     }
   }

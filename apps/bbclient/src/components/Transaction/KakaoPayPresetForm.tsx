@@ -1,17 +1,17 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import styles from "./styles/transaction.module.scss";
+import Link from "next/link";
+import classNames from "classnames";
+import { useRouter } from "next/navigation";
+import { useMutation } from "@apollo/client";
+import { AlertCircle, ArrowRight, Info, Zap } from "lucide-react";
 import { getNonKakaoPayAccounts, findKakaoPayAccountId } from "@/constants/data/account.data";
 import { CATEGORY_OPTIONS } from "@/constants/data";
-import { useMutation } from "@apollo/client";
 import { CREATE_TRANSACTION } from "@/graphql/mutations/Transaction";
-import LoadingSpinner from "@/components/Loading/Spinner";
-import { Form, useForm, Input, Card } from "@/components";
-import { Select, Textarea } from "../Form/fields";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useForm } from "../Form/hooks/useForm";
+import { Field, ui } from "@/components/ui";
+import styles from "./styles/kakaoPayForm.module.scss";
 import { useAccounts } from "./hooks/useAccounts";
 
 type TransactionStep = "idle" | "transferring" | "recording-expense" | "success" | "error";
@@ -171,98 +171,97 @@ const KakaoPayPresetForm: React.FC = () => {
       ),
   );
 
+  const busy =
+    loading || transactionState.step === "transferring" || transactionState.step === "recording-expense";
+
   return (
-    <>
-      <Card.Header
-        icon={
-          <span
-            style={{
-              fontSize: "20px",
-              fontWeight: 700,
-              userSelect: "none",
-            }}
-          >
-            K
-          </span>
-        }
-        title="카카오페이 간편 지출"
-        buttons={
-          <Link href="/transaction">
-            <ArrowLeft size={20} />
-          </Link>
-        }
-      />
-      <Card.Body>
-        {transactionState.error && (
-          <div className={styles.errorMessage}>
+    <div className={styles.wrap}>
+      <section className={styles.explain}>
+        <div className={styles.explainIcon}>
+          <Zap size={20} />
+        </div>
+        <div>
+          <p className={styles.explainTitle}>자동충전 결제를 한 번에 기록해요</p>
+          <ol className={styles.steps}>
+            <li>
+              <span>1</span> 충전 계좌 <ArrowRight size={12} /> 카카오페이 <b>이체</b>
+            </li>
+            <li>
+              <span>2</span> 카카오페이에서 <b>지출</b>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      {transactionState.error && (
+        <div className={styles.error} role="alert">
+          <AlertCircle size={18} />
+          <div>
             <p>{transactionState.error}</p>
-            {transactionState.step === "error" &&
-              transactionState.error.includes("충전은 완료") && (
-                <Link href="/transaction/create" className={styles.errorAction}>
-                  지출 내역 수동 추가
-                </Link>
-              )}
-          </div>
-        )}
-
-        <Form ref={formRef} onSubmit={handleSubmit}>
-          <Form.Item label="지출 금액 (실제 결제 금액)">
-            <Input name="expenseAmount" type="number" placeholder="52000" />
-          </Form.Item>
-
-          <Form.Item label="충전 금액 (자동충전된 금액)">
-            <Input name="rechargeAmount" type="number" placeholder="10000" />
-          </Form.Item>
-
-          <Form.Item label="충전 계좌" name="fromAccountId">
-            <Select name="fromAccountId">
-              <Select.Option value="">선택하세요</Select.Option>
-              {nonKakaoPayAccounts.map(({ value, label }) => (
-                <Select.Option key={value} value={value}>
-                  {label}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Form.Item label="거래처">
-            <Input name="depositor" type="text" placeholder="스타벅스" />
-          </Form.Item>
-
-          <Form.Item label="지출 분류" name="category">
-            <Select name="category">
-              <Select.Option value="">선택하세요</Select.Option>
-              {expenseCategories.map(({ value, label }) => (
-                <Select.Option key={value} value={value}>
-                  {label}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Form.Item label="거래 설명 (선택)" name="description">
-            <Textarea name="description" placeholder="아메리카노" />
-          </Form.Item>
-
-          <div className={styles.formActions}>
-            {loading ||
-            transactionState.step === "transferring" ||
-            transactionState.step === "recording-expense" ? (
-              <div className={styles.loadingWrapper}>
-                <LoadingSpinner />
-                {getLoadingMessage() && (
-                  <p className={styles.loadingMessage}>{getLoadingMessage()}</p>
-                )}
-              </div>
-            ) : (
-              <button className={styles.submitButton} type="submit">
-                등록하기
-              </button>
+            {transactionState.step === "error" && transactionState.error.includes("충전은 완료") && (
+              <Link href="/transaction/create">지출 내역 직접 추가하기</Link>
             )}
           </div>
-        </Form>
-      </Card.Body>
-    </>
+        </div>
+      )}
+
+      {!kakaoPayAccountId && accounts.length > 0 && (
+        <div className={styles.notice}>
+          <Info size={16} /> 카카오페이 계좌가 없어요. 자산 메뉴에서 카카오페이 계좌를 먼저 추가해 주세요.
+        </div>
+      )}
+
+      <form ref={formRef} onSubmit={handleSubmit} className={styles.form}>
+        <div className={styles.amountRow}>
+          <Field label="실제 결제 금액" required htmlFor="expenseAmount">
+            <input id="expenseAmount" name="expenseAmount" type="number" min={0} inputMode="numeric" placeholder="52000" className={ui.control} />
+          </Field>
+          <Field label="자동충전된 금액" required htmlFor="rechargeAmount">
+            <input id="rechargeAmount" name="rechargeAmount" type="number" min={0} inputMode="numeric" placeholder="10000" className={ui.control} />
+          </Field>
+        </div>
+
+        <Field label="충전 계좌" required htmlFor="fromAccountId" hint="카카오페이에 돈을 채운 계좌예요.">
+          <select id="fromAccountId" name="fromAccountId" defaultValue="" className={ui.control}>
+            <option value="">선택하세요</option>
+            {nonKakaoPayAccounts.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <div className={styles.amountRow}>
+          <Field label="사용처" required htmlFor="depositor">
+            <input id="depositor" name="depositor" type="text" placeholder="예: 스타벅스" className={ui.control} />
+          </Field>
+          <Field label="지출 분류" required htmlFor="category">
+            <select id="category" name="category" defaultValue="" className={ui.control}>
+              <option value="">선택하세요</option>
+              {expenseCategories.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+
+        <Field label="메모" htmlFor="description">
+          <textarea id="description" name="description" placeholder="예: 아메리카노" className={ui.control} />
+        </Field>
+
+        <div className={styles.actions}>
+          <Link href="/transaction" className={classNames(ui.btn, ui.btnGhost, ui.btnLg)}>
+            취소
+          </Link>
+          <button type="submit" className={classNames(ui.btn, ui.btnPrimary, ui.btnLg, styles.submit)} disabled={busy}>
+            {busy ? getLoadingMessage() ?? "저장 중…" : "충전 + 지출 기록하기"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 };
 
