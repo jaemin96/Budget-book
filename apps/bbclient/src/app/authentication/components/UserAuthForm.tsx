@@ -37,9 +37,15 @@ export function UserAuthForm() {
       if (result?.data?.login?.result) {
         router.replace("/");
       }
-    } catch {
-      // 계정 존재 여부가 드러나지 않도록 한 가지 문구로 안내
-      setError("이메일 또는 비밀번호가 올바르지 않아요.");
+    } catch (err) {
+      const tooMany = (err as { graphQLErrors?: { extensions?: { code?: string } }[] })?.graphQLErrors?.some(
+        (e) => e.extensions?.code === "TOO_MANY_REQUESTS",
+      );
+      setError(
+        tooMany
+          ? "로그인 시도가 너무 많아요. 1분 뒤에 다시 시도해 주세요."
+          : "이메일 또는 비밀번호가 올바르지 않아요.",
+      );
     }
   };
 
