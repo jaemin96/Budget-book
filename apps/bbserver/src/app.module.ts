@@ -27,12 +27,12 @@ const isProd = process.env.NODE_ENV === "production";
   imports: [
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
-      playground: true,
+      playground: !isProd,
       path: "/api/graphql",
       autoSchemaFile: isProd ? false : join(process.cwd(), "src/schema.gql"),
       typeDefs: isProd ? readFileSync(join(__dirname, "schema.gql"), "utf-8") : undefined,
       sortSchema: true,
-      introspection: true,
+      introspection: !isProd,
       includeStacktraceInErrorResponses: !isProd,
       formatError: (error) => formatGqlError(error, isProd),
       context: ({ req, res }) => {
