@@ -1,5 +1,5 @@
 import { Field, ObjectType } from "@nestjs/graphql";
-import { TransactionModel } from "src/Transaction/model";
+import { TransactionModel } from "../../Transaction/model";
 
 @ObjectType()
 export class AccountModel {

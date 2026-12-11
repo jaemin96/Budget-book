@@ -1,5 +1,5 @@
 import { Injectable, HttpException, HttpStatus, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "src/Prisma/prisma.service";
+import { PrismaService } from "../Prisma/prisma.service";
 import {
   CreateTransactionInput,
   CreateTransactionOutput,
