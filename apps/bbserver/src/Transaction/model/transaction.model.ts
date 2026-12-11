@@ -1,6 +1,6 @@
 import { Field, ObjectType, registerEnumType } from "@nestjs/graphql";
 import { TransactionCategory, TransactionType, TransactionPaymentType } from "@prisma/client";
-import { AccountModel } from "src/Account/model";
+import { AccountModel } from "../../Account/model";
 
 @ObjectType()
 export class TransactionModel {
