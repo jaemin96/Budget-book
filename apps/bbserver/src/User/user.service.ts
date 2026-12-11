@@ -1,5 +1,5 @@
 import * as bcrypt from "bcrypt";
-import { Injectable } from "@nestjs/common";
+import { ConflictException, Injectable } from "@nestjs/common";
 import { PrismaService } from "../Prisma/prisma.service";
 import {
   CreateUserInput,
@@ -9,6 +9,7 @@ import {
   GetUserListOutput,
   GetUserOutput,
 } from "./dto";
+import { Prisma, UserRole, UserStatus } from "@prisma/client";
 
 @Injectable()
 export class UserService {
@@ -21,14 +22,23 @@ export class UserService {
     const { password, ...rest } = input;
     const hashedPassword = await bcrypt.hash(input.password, 10);
 
-    const user = await this.prisma.user.create({
-      data: {
-        ...rest,
-        password: hashedPassword,
-      },
-    });
+    try {
+      const user = await this.prisma.user.create({
+        data: {
+          ...rest,
+          password: hashedPassword,
+          role: UserRole.USER,
+          status: UserStatus.ACTIVE,
+        },
+      });
 
-    return { id: user.id, uuid: user.uuid };
+      return { id: user.id, uuid: user.uuid };
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        throw new ConflictException("이미 가입된 이메일입니다.");
+      }
+      throw e;
+    }
   }
 
   /**
@@ -37,6 +47,7 @@ export class UserService {
   async getUser({ uuid }: GetUserInput): Promise<GetUserOutput> {
     const user = await this.prisma.user.findUnique({
       where: { uuid },
+      omit: { password: true }
     });
 
     return {
@@ -61,6 +72,7 @@ export class UserService {
 
     const users = await this.prisma.user.findMany({
       where,
+      omit: { password: true }
     });
 
     if (!users || users.length === 0) {

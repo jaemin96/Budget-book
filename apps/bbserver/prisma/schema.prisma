@@ -9,48 +9,50 @@ datasource db {
 }
 
 model Account {
-  id                  Int           @id @default(autoincrement())
-  userId              Int
-  user                User          @relation(fields: [userId], references: [id])
+  id     Int  @id @default(autoincrement())
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
 
-  bankName            String        
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  deletedAt           DateTime?
+  bankName  String
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
 
-  totalBalance        Decimal       @default(0.0)
-  availableBalance    Decimal       @default(0.0)
-  savingBalance       Decimal       @default(0.0)
-  fixedDepositBalance Decimal       @default(0.0)
-  investmentBalance   Decimal       @default(0.0)
-  holdBalance         Decimal       @default(0.0)
+  totalBalance        Decimal @default(0.0) @db.Decimal(15, 2)
+  availableBalance    Decimal @default(0.0) @db.Decimal(15, 2)
+  savingBalance       Decimal @default(0.0) @db.Decimal(15, 2)
+  fixedDepositBalance Decimal @default(0.0) @db.Decimal(15, 2)
+  investmentBalance   Decimal @default(0.0) @db.Decimal(15, 2)
+  holdBalance         Decimal @default(0.0) @db.Decimal(15, 2)
 
-  transactionsFrom    Transaction[] @relation("FromAccount")
-  transactionsTo      Transaction[] @relation("ToAccount")
+  transactionsFrom Transaction[] @relation("FromAccount")
+  transactionsTo   Transaction[] @relation("ToAccount")
 
   @@unique([userId, bankName])
 }
 
-
-
 model Transaction {
-  id            Int                     @id @default(autoincrement())
-  userId        Int
-  user          User                    @relation(fields: [userId], references: [id])
+  id     Int  @id @default(autoincrement())
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
 
-  amount        Decimal
-  depositor     String?
-  description   String
-  type          TransactionType
-  category      TransactionCategory?    @default(ETC)
-  createdAt     DateTime                @default(now())
-  updatedAt     DateTime                @updatedAt
-  paymentType   TransactionPaymentType?
-  
+  amount      Decimal                 @db.Decimal(15, 2)
+  depositor   String?
+  description String
+  type        TransactionType
+  category    TransactionCategory?    @default(ETC)
+  createdAt   DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime                @updatedAt @db.Timestamptz(3)
+  paymentType TransactionPaymentType?
+
   fromAccountId Int?
   toAccountId   Int?
-  fromAccount   Account?                @relation("FromAccount", fields: [fromAccountId], references: [id])
-  toAccount     Account?                @relation("ToAccount", fields: [toAccountId], references: [id])
+  fromAccount   Account? @relation("FromAccount", fields: [fromAccountId], references: [id])
+  toAccount     Account? @relation("ToAccount", fields: [toAccountId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([fromAccountId])
+  @@index([toAccountId])
 }
 
 model User {
@@ -63,11 +65,11 @@ model User {
   avatarUrl String?
   role      UserRole   @default(USER)
   status    UserStatus @default(ACTIVE)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
 
-  accounts      Account[]
-  transactions  Transaction[]
+  accounts     Account[]
+  transactions Transaction[]
 }
 
 enum TransactionType {
