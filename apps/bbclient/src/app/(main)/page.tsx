@@ -60,7 +60,7 @@ export default function HomePage() {
 
   // 이번 달 흐름 (서버 월간 집계 API가 없어 최근 거래로 클라이언트 집계)
   const month = useMemo(() => {
-    const monthItems = items.filter((t) => isSameMonth(t.createdAt, now));
+    const monthItems = items.filter((t) => isSameMonth(t.occurredAt, now));
     const income = monthItems.filter((t) => t.type === "INCOME").reduce((s, t) => s + t.amount, 0);
     const expense = monthItems.filter((t) => t.type === "EXPENSE").reduce((s, t) => s + t.amount, 0);
 

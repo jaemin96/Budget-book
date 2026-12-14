@@ -26,6 +26,9 @@ export class TransactionModel {
   paymentType?: TransactionPaymentType | null;
 
   @Field(() => Date)
+  occurredAt: Date;
+
+  @Field(() => Date)
   createdAt: Date;
 
   @Field(() => Date)

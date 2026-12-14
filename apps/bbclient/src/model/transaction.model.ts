@@ -39,6 +39,7 @@ export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER";
 export type Transaction = {
   amount: number;
   category: TransactionCategory;
+  occurredAt: Date;
   createdAt: Date;
   depositor: string;
   description: string;

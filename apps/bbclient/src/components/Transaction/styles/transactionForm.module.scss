@@ -301,14 +301,6 @@
 }
 
 /* ---------------------------------------------------------------- misc */
-.dateFake {
-  display: flex !important;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--bb-text-3);
-  cursor: not-allowed;
-}
-
 .submitError {
   display: flex;
   align-items: center;

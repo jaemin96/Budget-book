@@ -67,7 +67,7 @@ export const TransactionRow = ({
         >
           {formatSignedAmount(t.type, t.amount)}
         </span>
-        <span className={styles.rowTime}>{formatTime(t.createdAt)}</span>
+        <span className={styles.rowTime}>{formatTime(t.occurredAt)}</span>
       </div>
     </Link>
   );
@@ -78,8 +78,8 @@ export const TransactionList = ({ items, accountNames, grouped = true, compact }
     if (!grouped) return [{ key: "all", label: "", items, net: 0 }];
     const map = new Map<string, { key: string; label: string; items: Transaction[]; net: number }>();
     items.forEach((t) => {
-      const key = dateKey(t.createdAt);
-      if (!map.has(key)) map.set(key, { key, label: formatDateHeading(t.createdAt), items: [], net: 0 });
+      const key = dateKey(t.occurredAt);
+      if (!map.has(key)) map.set(key, { key, label: formatDateHeading(t.occurredAt), items: [], net: 0 });
       const g = map.get(key)!;
       g.items.push(t);
       if (t.type === "INCOME") g.net += t.amount;
