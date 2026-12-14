@@ -22,9 +22,6 @@ export class CreateTransactionInput {
   @Field(() => Number, { nullable: true, description: "받을 계좌" })
   toAccountId?: number | null;
 
-  @Field(() => String, { nullable: true })
-  accountField?: "availableBalance" | "savingBalance" | "fixedDepositBalance" | "investmentBalance" | "holdBalance";
-
   @Field(() => TransactionType)
   type: TransactionType;
 

@@ -11,7 +11,17 @@ import {
   GetTransactionSummaryOutput,
   UpdateTransactionInput,
   UpdateTransactionOutput,
+  DeleteTransactionInput,
+  DeleteTransactionOutput,
 } from "./dto";
+import {
+  BalanceEffect,
+  computeBalanceEffects,
+  invertEffects,
+  assertPaymentAllowed,
+  mergeEffects,
+  normalizeAccounts,
+} from "./transaction-balance";
 import { TransactionModel } from "./model";
 import { Prisma } from "@prisma/client";
 
@@ -46,114 +56,29 @@ export class TransactionService {
     }
   }
 
+  private async applyEffects(prisma: PrismaClientLike, userId: number, effects: BalanceEffect[]): Promise<void> {
+    for (const { accountId, changes } of effects) {
+      const data = Object.fromEntries(Object.entries(changes).map(([field, value]) => [field, { increment: value }]));
+      await prisma.account.update({ where: { userId, id: accountId }, data });
+    }
+  }
+
   /**
    * 입출금 항목 추가
    */
   async createTransaction(userId: number, input: CreateTransactionInput): Promise<CreateTransactionOutput> {
-    const validFields = [
-      "availableBalance",
-      "savingBalance",
-      "investmentBalance",
-      "fixedDepositBalance",
-      "holdBalance",
-    ];
+    const { accountId: _accountId, ...rest } = input;
+    const accounts = normalizeAccounts(input);
+    assertPaymentAllowed(input.type, input.paymentType);
 
-    const { type, amount, accountField, fromAccountId, toAccountId, paymentType, accountId, category } = input;
-
-    if (accountField && !validFields.includes(accountField)) {
-      throw new Error(`Invalid account field: ${accountField}`);
-    }
-
-    /**
-     * $transaction 과 transaction 은 다른 개념 (네이밍 이슈...)
-     * $transaction - 여러 DB 작업들을 하나의 트랜잭션으로 묶음
-     * transaction - 거래 관련 테이블명
-     */
     const tx = await this.prisma.$transaction(async (prisma) => {
-      await this.assertOwnAccounts(prisma, userId, [fromAccountId, toAccountId, accountId]);
-
-      const transactionData = { ...input };
-      delete transactionData.accountId;
-
-      if ((type === "INCOME" || type === "EXPENSE") && !transactionData.fromAccountId && accountId) {
-        transactionData.fromAccountId = accountId;
-      }
+      await this.assertOwnAccounts(prisma, userId, [accounts.fromAccountId, accounts.toAccountId]);
 
       const transaction = await prisma.transaction.create({
-        data: {
-          userId,
-          ...transactionData,
-        },
+        data: { userId, ...rest, ...accounts, balanceApplied: true },
       });
 
-      // 1️⃣ 계좌 간 이체 처리
-      if (type === "TRANSFER") {
-        const updates: { accountId: number; change: number; isTarget: boolean }[] = [];
-
-        if (fromAccountId) updates.push({ accountId: fromAccountId, change: -amount, isTarget: false });
-        if (toAccountId) updates.push({ accountId: toAccountId, change: amount, isTarget: true });
-
-        // 카테고리에 따른 타겟 필드 결정
-        let targetField: string | undefined;
-        if (category === "SAVINGS" || category === "EMERGENCY_FUND") {
-          targetField = "savingBalance";
-        } else if (category === "INVESTMENT") {
-          targetField = "investmentBalance";
-        }
-
-        for (const { accountId, change, isTarget } of updates) {
-          const updateData: Record<string, any> = {
-            totalBalance: { increment: change },
-            availableBalance: { increment: change },
-          };
-
-          // 받는 계좌이고 특수 카테고리인 경우 해당 필드도 증가
-          if (isTarget && targetField) {
-            updateData[targetField] = { increment: change };
-          }
-
-          await prisma.account.update({
-            where: { userId, id: accountId },
-            data: updateData,
-          });
-        }
-      }
-
-      // 2️⃣ 입금/출금 처리
-      else if (type === "INCOME" || type === "EXPENSE") {
-        if (!accountId) throw new Error("accountId is required.");
-
-        const change = type === "INCOME" ? amount : -amount;
-        const isCreditCard = paymentType === "CREDIT_CARD";
-
-        const updateData: Record<string, any> = {
-          totalBalance: { increment: change },
-        };
-
-        if (isCreditCard) {
-          updateData["availableBalance"] = { increment: change }; // 사용 가능 금액 차감/증가
-          updateData["holdBalance"] = { increment: -change }; // 이체 예약 금액 증가
-          delete updateData.totalBalance;
-        } else {
-          // 2️⃣-1️⃣신용카드 대금 결제인 경우
-          if (category === "CREDIT_CARD_PAYMENT") {
-            updateData["holdBalance"] = { increment: change };
-          } else {
-            updateData["availableBalance"] = { increment: change };
-          }
-        }
-
-        // accountField가 명시적으로 제공된 경우에만 사용
-        if (accountField) {
-          updateData[accountField] = { increment: change };
-        }
-
-        await prisma.account.update({
-          where: { userId, id: accountId },
-          data: updateData,
-        });
-      }
-
+      await this.applyEffects(prisma, userId, computeBalanceEffects({ ...rest, ...accounts }));
       return transaction;
     });
 
@@ -162,28 +87,57 @@ export class TransactionService {
 
   /**
    * 입출금 항목 수정
+   * 잔액이 반영된 거래는 기존 효과를 되돌리고 수정된 값으로 다시 반영
    */
   async updateTransaction(userId: number, input: UpdateTransactionInput): Promise<UpdateTransactionOutput> {
-    const { id, accountId, ...data } = input;
-    if (accountId !== undefined && data.fromAccountId === undefined) {
-      data.fromAccountId = accountId;
-    }
+    const { id, accountId: _accountId, fromAccountId: _from, toAccountId: _to, type: _type, ...fields } = input;
+    const data = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined && v !== null));
 
     const transaction = await this.prisma.$transaction(async (prisma) => {
-      const existing = await prisma.transaction.findFirst({ where: { userId, id }, select: { id: true } });
+      const existing = await prisma.transaction.findFirst({ where: { userId, id } });
       if (!existing) {
         throw new NotFoundException("입출금 내역이 존재 하지 않습니다.");
       }
 
-      await this.assertOwnAccounts(prisma, userId, [data.fromAccountId, data.toAccountId]);
+      const accounts = normalizeAccounts(input, existing);
+      assertPaymentAllowed(accounts.type, input.paymentType ?? existing.paymentType);
+      await this.assertOwnAccounts(prisma, userId, [accounts.fromAccountId, accounts.toAccountId]);
+
+      if (existing.balanceApplied) {
+        const before = computeBalanceEffects({ ...existing, amount: Number(existing.amount) });
+        const after = computeBalanceEffects({ ...existing, amount: Number(existing.amount), ...data, ...accounts });
+        await this.applyEffects(prisma, userId, mergeEffects(invertEffects(before), after));
+      }
 
       return prisma.transaction.update({
         where: { userId, id },
-        data,
+        data: { ...data, ...accounts },
       });
     });
 
     return { id: transaction.id };
+  }
+
+  /**
+   * 입출금 항목 삭제
+   * 잔액이 반영된 거래는 효과를 되돌린 뒤 삭제
+   */
+  async deleteTransaction(userId: number, input: DeleteTransactionInput): Promise<DeleteTransactionOutput> {
+    await this.prisma.$transaction(async (prisma) => {
+      const existing = await prisma.transaction.findFirst({ where: { userId, id: input.id } });
+      if (!existing) {
+        throw new NotFoundException("입출금 내역이 존재 하지 않습니다.");
+      }
+
+      if (existing.balanceApplied) {
+        const effects = computeBalanceEffects({ ...existing, amount: Number(existing.amount) });
+        await this.applyEffects(prisma, userId, invertEffects(effects));
+      }
+
+      await prisma.transaction.delete({ where: { userId, id: input.id } });
+    });
+
+    return { id: input.id };
   }
 
   /**

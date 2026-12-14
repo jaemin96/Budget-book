@@ -63,8 +63,6 @@ type CreateAccountOutput {
 }
 
 input CreateTransactionInput {
-  accountField: String
-
   """거래 발생 계좌"""
   accountId: Float
   amount: Float!
@@ -110,6 +108,15 @@ type CreateUserOutput {
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+input DeleteTransactionInput {
+  id: Float!
+}
+
+type DeleteTransactionOutput {
+  id: Float
+  message: ErrorOutput
+}
 
 type ErrorOutput {
   code: String
@@ -237,6 +244,7 @@ type Mutation {
   createAccount(input: CreateAccountInput!): CreateAccountOutput!
   createTransaction(input: CreateTransactionInput!): CreateTransactionOutput!
   createUser(input: CreateUserInput!): CreateUserOutput!
+  deleteTransaction(input: DeleteTransactionInput!): DeleteTransactionOutput!
   login(email: String!, password: String!): AuthOutput!
   updateAccount(input: UpdateAccountInput!): UpdateAccountOutput!
   updateTransaction(input: UpdateTransactionInput!): UpdateTransactionOutput!
