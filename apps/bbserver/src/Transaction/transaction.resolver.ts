@@ -11,6 +11,8 @@ import {
   GetTransactionSummaryOutput,
   UpdateTransactionOutput,
   UpdateTransactionInput,
+  DeleteTransactionInput,
+  DeleteTransactionOutput,
 } from "./dto";
 import { UseGuards } from "@nestjs/common";
 import { GqlAuthGuard } from "../Auth/gql-auth.guard";
@@ -47,6 +49,15 @@ export class TransactionResolver {
     @Args("input") input: UpdateTransactionInput,
   ): Promise<UpdateTransactionOutput> {
     return this.transactionService.updateTransaction(user.userId, input);
+  }
+
+  @Mutation(() => DeleteTransactionOutput)
+  @UseGuards(GqlAuthGuard)
+  async deleteTransaction(
+    @CurrentUser() user: UserPayload,
+    @Args("input") input: DeleteTransactionInput,
+  ): Promise<DeleteTransactionOutput> {
+    return this.transactionService.deleteTransaction(user.userId, input);
   }
 
   /**

@@ -36,15 +36,16 @@ model Transaction {
   userId Int
   user   User @relation(fields: [userId], references: [id])
 
-  amount      Decimal                 @db.Decimal(15, 2)
-  depositor   String?
-  description String
-  type        TransactionType
-  category    TransactionCategory?    @default(ETC)
-  createdAt   DateTime                @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime                @updatedAt @db.Timestamptz(3)
-  paymentType TransactionPaymentType?
-  occurredAt  DateTime                @default(now()) @db.Timestamptz(3)
+  amount         Decimal                 @db.Decimal(15, 2)
+  depositor      String?
+  description    String
+  type           TransactionType
+  category       TransactionCategory?    @default(ETC)
+  createdAt      DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime                @updatedAt @db.Timestamptz(3)
+  paymentType    TransactionPaymentType?
+  occurredAt     DateTime                @default(now()) @db.Timestamptz(3)
+  balanceApplied Boolean                 @default(false)
 
   fromAccountId Int?
   toAccountId   Int?

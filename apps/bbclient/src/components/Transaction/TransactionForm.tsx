@@ -38,6 +38,7 @@ const toFriendlyError = (message?: string) => {
   if (message.includes("requires both fromAccountId and toAccountId")) return "보내는 계좌와 받는 계좌를 모두 골라 주세요.";
   if (message.includes("requires toAccountId or accountId") || message.includes("requires fromAccountId or accountId"))
     return "계좌를 선택해 주세요.";
+  if (message.includes("INCOME cannot use CREDIT_CARD")) return "수입은 신용카드로 기록할 수 없어요.";
   if (message.includes("not found")) return "선택한 계좌나 거래를 찾을 수 없어요.";
   return message;
 };
@@ -143,7 +144,11 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
   /* ------------------------------------------------ 파생 값 */
   const selectedAccount = accounts.find((a) => a.value === accountId);
   const categories = useMemo(() => getCategoriesByType(type), [type]);
-  const payments = useMemo(() => getPaymentsByAccount(selectedAccount?.bankName), [selectedAccount?.bankName]);
+  const payments = useMemo(
+    () =>
+      getPaymentsByAccount(selectedAccount?.bankName).filter((p) => type !== "INCOME" || p.value !== "CREDIT_CARD"),
+    [selectedAccount?.bankName, type],
+  );
   const amountNumber = Number(amount || 0);
   const presets = TRANSACTION_PRESETS;
 
@@ -151,6 +156,7 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
   useEffect(() => {
     if (category && !categories.some((c) => c.value === category)) setCategory("");
     if (type === "TRANSFER" && !paymentType) setPaymentType("BANK_TRANSFER");
+    if (type === "INCOME" && paymentType === "CREDIT_CARD") setPaymentType("");
   }, [type]);
 
   // 계좌에 맞는 기본 결제수단
@@ -223,7 +229,7 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
     }
 
     try {
-      const refetchQueries = ["GetTransactionList", "GetAmountSummary", "GetAccountList"];
+      const refetchQueries = ["GetTransactionList", "GetTransactionSummary", "GetAmountSummary", "GetAccountList"];
       if (mode === "create") {
         await createMutation({ variables: { input: base }, refetchQueries });
         toast("거래를 기록했어요");

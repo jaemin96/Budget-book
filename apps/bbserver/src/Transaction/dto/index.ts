@@ -1,4 +1,5 @@
 import { CreateTransactionInput, CreateTransactionOutput } from "./create-transaction.dto";
+import { DeleteTransactionInput, DeleteTransactionOutput } from "./delete-transaction.dto";
 import { GetTransactionInput, GetTransactionOutput } from "./get-transaction.dto";
 import { GetTransactionListInput, GetTransactionListOutput } from "./get-transaction-list.dto";
 import { GetTransactionSummaryInput, GetTransactionSummaryOutput } from "./get-transaction-summary.dto";
@@ -15,4 +16,6 @@ export {
   GetTransactionListOutput,
   GetTransactionSummaryInput,
   GetTransactionSummaryOutput,
+  DeleteTransactionInput,
+  DeleteTransactionOutput,
 };
