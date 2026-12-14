@@ -11,6 +11,12 @@ export class GetTransactionListInput extends BasePaginationInput {
 
   @Field(() => TransactionCategory, { nullable: true })
   category?: TransactionCategory;
+
+  @Field(() => Date, { nullable: true, description: "거래일 시작 (포함)" })
+  from?: Date;
+
+  @Field(() => Date, { nullable: true, description: "거래일 끝 (미포함)" })
+  to?: Date;
 }
 
 @ObjectType()
