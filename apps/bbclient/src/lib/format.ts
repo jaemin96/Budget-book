@@ -63,3 +63,13 @@ export const isSameMonth = (value: Date | string, base = new Date()) => {
 
 /** 입력 문자열에서 숫자만 남긴 값 */
 export const digitsOnly = (value: string) => value.replace(/[^\d]/g, "");
+
+/** <input type="date"> 값 (YYYY-MM-DD, 로컬 기준) */
+export const toDateInputValue = (value: Date | string = new Date()) => dateKey(value);
+
+/** 날짜 입력값에 시각을 붙여 Date로. 시각은 base(기본: 지금)의 시각을 사용 */
+export const fromDateInputValue = (date: string, base: Date | string = new Date()) => {
+  const [y, m, d] = date.split("-").map(Number);
+  const b = toDate(base);
+  return new Date(y, m - 1, d, b.getHours(), b.getMinutes(), b.getSeconds(), b.getMilliseconds());
+};

@@ -13,6 +13,7 @@ import {
 } from "@/constants/enum";
 import { BankAvatar, CategoryAvatar, EmptyState, NeedsBuildBadge, Skeleton, ui, useToast } from "@/components/ui";
 import { formatFullDateTime, formatSignedAmount } from "@/lib/format";
+import { counterpartyLabel } from "@/lib/transaction";
 import { Transaction } from "@/model/transaction.model";
 import { useAccounts } from "./hooks/useAccounts";
 import styles from "./styles/transactionDetail.module.scss";
@@ -67,9 +68,10 @@ export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => 
       ? [{ label: "결제 수단", value: t.paymentType ? TransactionPaymentTypeLabels[t.paymentType] : "-" }]
       : []),
     {
-      label: t.type === "INCOME" ? "보낸 사람 / 출처" : t.type === "TRANSFER" ? "이체 이름" : "사용처",
+      label: counterpartyLabel(t.type, t.paymentType),
       value: t.depositor || "-",
     },
+    { label: "거래일", value: formatFullDateTime(t.occurredAt) },
     { label: "기록 시각", value: formatFullDateTime(t.createdAt) },
   ];
 
@@ -113,7 +115,7 @@ export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => 
         <CategoryAvatar category={t.category} type={t.type} size={56} />
         <p className={styles.heroTitle}>{t.depositor || TransactionCategoryLabels[t.category]}</p>
         <p className={classNames(styles.heroAmount, "tabular")}>{formatSignedAmount(t.type, t.amount)}</p>
-        <p className={styles.heroDate}>{formatFullDateTime(t.createdAt)}</p>
+        <p className={styles.heroDate}>{formatFullDateTime(t.occurredAt)}</p>
 
         <div className={styles.flow}>
           {t.type === "TRANSFER" ? (

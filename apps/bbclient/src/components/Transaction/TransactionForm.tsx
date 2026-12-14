@@ -4,14 +4,15 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client";
 import classNames from "classnames";
-import { AlertCircle, ArrowDown, CalendarDays, Check } from "lucide-react";
+import { AlertCircle, ArrowDown, Check } from "lucide-react";
 import { CREATE_TRANSACTION, UPDATE_TRANSACTION } from "@/graphql/mutations/Transaction";
 import { GET_TRANSACTION } from "@/graphql/queries/Transaction";
 import { getCategoriesByType, getPaymentsByAccount } from "@/constants/data";
 import { categoryIcons } from "@/constants/icons/transaction.icons";
 import { TRANSACTION_PRESETS, TransactionPreset } from "@/constants/presets/transaction.presets";
-import { BankAvatar, Field, NeedsBuildBadge, Segmented, Skeleton, ui, useToast } from "@/components/ui";
-import { digitsOnly, formatKRW, formatNumber } from "@/lib/format";
+import { BankAvatar, Field, Segmented, Skeleton, ui, useToast } from "@/components/ui";
+import { digitsOnly, formatKRW, formatNumber, fromDateInputValue, toDateInputValue } from "@/lib/format";
+import { counterpartyLabel, counterpartyPlaceholder } from "@/lib/transaction";
 import { TransactionCategory, TransactionType } from "@/model/transaction.model";
 import { FormMode } from "@/common/types";
 import { AccountSummary, useAccounts } from "./hooks/useAccounts";
@@ -41,7 +42,7 @@ const toFriendlyError = (message?: string) => {
   return message;
 };
 
-type Errors = Partial<Record<"amount" | "account" | "from" | "to" | "category" | "payment", string>>;
+type Errors = Partial<Record<"amount" | "account" | "from" | "to" | "category" | "payment" | "date", string>>;
 
 const AccountPicker = ({
   accounts,
@@ -102,6 +103,8 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
   const [paymentType, setPaymentType] = useState<string>("");
   const [depositor, setDepositor] = useState("");
   const [description, setDescription] = useState("");
+  const [occurredDate, setOccurredDate] = useState(() => toDateInputValue());
+  const [originalOccurredAt, setOriginalOccurredAt] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -125,6 +128,10 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
     setPaymentType(t.paymentType ?? "");
     setDepositor(t.depositor ?? "");
     setDescription(t.description ?? "");
+    if (t.occurredAt) {
+      setOccurredDate(toDateInputValue(t.occurredAt));
+      setOriginalOccurredAt(String(t.occurredAt));
+    }
     if (t.type === "TRANSFER") {
       setFromAccountId(t.fromAccountId ?? null);
       setToAccountId(t.toAccountId ?? null);
@@ -180,6 +187,8 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
       if (!paymentType) next.payment = "결제 수단을 골라 주세요.";
     }
     if (!category) next.category = "분류를 골라 주세요.";
+    if (!occurredDate) next.date = "거래일을 골라 주세요.";
+    else if (occurredDate > toDateInputValue()) next.date = "오늘 이후 날짜는 고를 수 없어요.";
     return next;
   };
 
@@ -197,6 +206,10 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
       paymentType: paymentType || undefined,
       depositor: depositor.trim(),
       description: description.trim(),
+      occurredAt:
+        originalOccurredAt && toDateInputValue(originalOccurredAt) === occurredDate
+          ? originalOccurredAt
+          : fromDateInputValue(occurredDate).toISOString(),
     };
 
     if (type === "TRANSFER") {
@@ -410,26 +423,29 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
           </Field>
         )}
 
-        <Field
-          label="날짜"
-          badge={<NeedsBuildBadge />}
-          hint="지금은 기록한 시각으로 저장돼요. 거래일 필드(transactedAt)가 서버에 추가되면 날짜를 고를 수 있어요."
-        >
-          <div className={classNames(ui.control, styles.dateFake)} aria-disabled>
-            <CalendarDays size={16} />
-            {mode === "create" ? "오늘 (기록 시각)" : "기존 기록 시각 유지"}
-          </div>
+        <Field label="거래일" required error={errors.date} htmlFor="occurredDate">
+          <input
+            id="occurredDate"
+            type="date"
+            className={ui.control}
+            value={occurredDate}
+            max={toDateInputValue()}
+            onChange={(e) => {
+              setOccurredDate(e.target.value);
+              setErrors((prev) => ({ ...prev, date: undefined }));
+            }}
+          />
         </Field>
 
         <Field
-          label={type === "INCOME" ? "보낸 사람 / 출처" : type === "TRANSFER" ? "이체 이름" : "사용처"}
+          label={counterpartyLabel(type, paymentType)}
           htmlFor="depositor"
           hint={type === "TRANSFER" ? "비워두면 '보내는 계좌 → 받는 계좌'로 저장돼요." : undefined}
         >
           <input
             id="depositor"
             className={ui.control}
-            placeholder={type === "INCOME" ? "예: 회사, 친구" : type === "TRANSFER" ? "예: 적금 납입" : "예: 스타벅스"}
+            placeholder={counterpartyPlaceholder(type, paymentType)}
             value={depositor}
             maxLength={50}
             onChange={(e) => setDepositor(e.target.value)}

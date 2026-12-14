@@ -14,6 +14,7 @@ export const GET_TRANSACTION_LIST = gql`
         type
         amount
         category
+        occurredAt
         createdAt
         updatedAt
         depositor
