@@ -2,16 +2,18 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { useQuery } from "@apollo/client";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery } from "@apollo/client";
 import classNames from "classnames";
 import { ArrowLeft, ArrowRight, Pencil, ReceiptText, Trash2 } from "lucide-react";
 import { GET_TRANSACTION } from "@/graphql/queries/Transaction";
+import { DELETE_TRANSACTION } from "@/graphql/mutations/Transaction";
 import {
   TransactionCategoryLabels,
   TransactionPaymentTypeLabels,
   TransactionTypeLabels,
 } from "@/constants/enum";
-import { BankAvatar, CategoryAvatar, EmptyState, NeedsBuildBadge, Skeleton, ui, useToast } from "@/components/ui";
+import { BankAvatar, CategoryAvatar, EmptyState, Skeleton, ui, useToast } from "@/components/ui";
 import { formatFullDateTime, formatSignedAmount } from "@/lib/format";
 import { counterpartyLabel } from "@/lib/transaction";
 import { Transaction } from "@/model/transaction.model";
@@ -24,6 +26,8 @@ interface TransactionDetailProps {
 
 export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => {
   const toast = useToast();
+  const router = useRouter();
+  const [deleteMutation, { loading: deleting }] = useMutation(DELETE_TRANSACTION);
   const { list: accounts } = useAccounts();
   const { data, loading, error } = useQuery(GET_TRANSACTION, {
     variables: { input: { id: transactionId } },
@@ -31,9 +35,31 @@ export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => 
   });
   const t: Transaction | undefined = data?.getTransaction?.transaction;
 
-  const accountById = useMemo(() => Object.fromEntries(accounts.map((a) => [a.value, a])), [accounts]);
+  const accountById = useMemo(
+    () => Object.fromEntries(accounts.map((a) => [a.value, a])),
+    [accounts],
+  );
   const from = t?.fromAccountId ? accountById[t.fromAccountId as number] : undefined;
   const to = t?.toAccountId ? accountById[t.toAccountId as number] : undefined;
+
+  const handleDelete = async () => {
+    if (!t || !window.confirm("이 거래를 삭제할까요? 연결된 계좌 잔액도 함께 되돌려요.")) return;
+    try {
+      await deleteMutation({
+        variables: { input: { id: t.id } },
+        refetchQueries: [
+          "GetTransactionList",
+          "GetTransactionSummary",
+          "GetAmountSummary",
+          "GetAccountList",
+        ],
+      });
+      toast("거래를 삭제했어요");
+      router.push("/transaction");
+    } catch {
+      toast("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+    }
+  };
 
   if (loading && !t) {
     return (
@@ -65,7 +91,12 @@ export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => 
     { label: "유형", value: TransactionTypeLabels[t.type] },
     { label: "분류", value: TransactionCategoryLabels[t.category] ?? t.category },
     ...(t.type !== "TRANSFER"
-      ? [{ label: "결제 수단", value: t.paymentType ? TransactionPaymentTypeLabels[t.paymentType] : "-" }]
+      ? [
+          {
+            label: "결제 수단",
+            value: t.paymentType ? TransactionPaymentTypeLabels[t.paymentType] : "-",
+          },
+        ]
       : []),
     {
       label: counterpartyLabel(t.type, t.paymentType),
@@ -95,11 +126,15 @@ export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => 
           <button
             type="button"
             className={classNames(ui.btn, ui.btnDanger, ui.btnSm)}
-            onClick={() => toast("삭제는 서버(deleteTransaction) 구축 후 사용할 수 있어요", "info")}
+            onClick={handleDelete}
+            disabled={deleting}
           >
-            <Trash2 size={14} /> 삭제 <NeedsBuildBadge />
+            <Trash2 size={14} /> {deleting ? "삭제 중…" : "삭제"}
           </button>
-          <Link href={`/transaction/${t.id}`} className={classNames(ui.btn, ui.btnPrimary, ui.btnSm)}>
+          <Link
+            href={`/transaction/${t.id}`}
+            className={classNames(ui.btn, ui.btnPrimary, ui.btnSm)}
+          >
             <Pencil size={14} /> 수정
           </Link>
         </div>
@@ -114,7 +149,9 @@ export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => 
       >
         <CategoryAvatar category={t.category} type={t.type} size={56} />
         <p className={styles.heroTitle}>{t.depositor || TransactionCategoryLabels[t.category]}</p>
-        <p className={classNames(styles.heroAmount, "tabular")}>{formatSignedAmount(t.type, t.amount)}</p>
+        <p className={classNames(styles.heroAmount, "tabular")}>
+          {formatSignedAmount(t.type, t.amount)}
+        </p>
         <p className={styles.heroDate}>{formatFullDateTime(t.occurredAt)}</p>
 
         <div className={styles.flow}>
@@ -126,7 +163,9 @@ export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => 
             </>
           ) : (
             <>
-              <span className={styles.flowLabel}>{t.type === "INCOME" ? "입금 계좌" : "출금 계좌"}</span>
+              <span className={styles.flowLabel}>
+                {t.type === "INCOME" ? "입금 계좌" : "출금 계좌"}
+              </span>
               {accountChip(t.type === "INCOME" ? to : from)}
             </>
           )}
