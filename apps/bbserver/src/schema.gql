@@ -166,10 +166,16 @@ input GetTransactionInput {
 
 input GetTransactionListInput {
   category: TransactionCategory
+
+  """거래일 시작 (포함)"""
+  from: DateTime
   order: String
   page: Float = 1
   size: Float = 10
   sortBy: String
+
+  """거래일 끝 (미포함)"""
+  to: DateTime
   type: TransactionType
 }
 
@@ -183,6 +189,23 @@ type GetTransactionListOutput {
 type GetTransactionOutput {
   message: ErrorOutput
   transaction: TransactionModel
+}
+
+input GetTransactionSummaryInput {
+  """거래일 시작 (포함)"""
+  from: DateTime
+
+  """거래일 끝 (미포함)"""
+  to: DateTime
+}
+
+type GetTransactionSummaryOutput {
+  categories: [TransactionCategorySummary!]!
+  count: Int!
+  expense: Float!
+  income: Float!
+  message: ErrorOutput
+  transfer: Float!
 }
 
 input GetUserInput {
@@ -226,6 +249,7 @@ type Query {
   getTotalAmount: Float!
   getTransaction(input: GetTransactionInput!): GetTransactionOutput!
   getTransactionList(input: GetTransactionListInput): GetTransactionListOutput!
+  getTransactionSummary(input: GetTransactionSummaryInput): GetTransactionSummaryOutput!
   getUser(input: GetUserInput!): GetUserOutput!
   getUserList(input: GetUserListInput): GetUserListOutput!
   me: GetUserOutput!
@@ -249,6 +273,13 @@ enum TransactionCategory {
   SHOPPING
   SUBSCRIBE
   TRANSPORT
+}
+
+type TransactionCategorySummary {
+  amount: Float!
+  category: TransactionCategory
+  count: Int!
+  type: TransactionType!
 }
 
 type TransactionModel {

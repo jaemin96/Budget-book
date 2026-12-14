@@ -1,4 +1,4 @@
-import { Injectable, HttpException, HttpStatus, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, HttpException, HttpStatus, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../Prisma/prisma.service";
 import {
   CreateTransactionInput,
@@ -7,6 +7,8 @@ import {
   GetTransactionListInput,
   GetTransactionListOutput,
   GetTransactionOutput,
+  GetTransactionSummaryInput,
+  GetTransactionSummaryOutput,
   UpdateTransactionInput,
   UpdateTransactionOutput,
 } from "./dto";
@@ -17,6 +19,12 @@ type PrismaClientLike = Prisma.TransactionClient | PrismaService;
 
 const TRANSACTION_SORT_FIELDS = ["occurredAt", "createdAt", "amount"] as const;
 type TransactionSortField = (typeof TRANSACTION_SORT_FIELDS)[number];
+
+const occurredAtRange = (from?: Date, to?: Date): Prisma.DateTimeFilter | undefined => {
+  if (from && to && from >= to) throw new BadRequestException("시작일이 종료일보다 앞서야 합니다.");
+  if (!from && !to) return undefined;
+  return { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) };
+};
 
 @Injectable()
 export class TransactionService {
@@ -232,6 +240,7 @@ export class TransactionService {
       userId,
       type: input?.type ?? undefined,
       category: input?.category ?? undefined,
+      occurredAt: occurredAtRange(input?.from, input?.to),
     };
 
     const sortBy = TRANSACTION_SORT_FIELDS.includes(input?.sortBy as TransactionSortField)
@@ -247,7 +256,7 @@ export class TransactionService {
     });
 
     if (!transactions || transactions.length === 0) {
-      return { transactions: [] };
+      return { transactions: [], totalCount: 0, totalPages: 0 };
     }
 
     const convertedTransactions = transactions.map((tx) => ({
@@ -258,6 +267,32 @@ export class TransactionService {
     const totalCount = await this.prisma.transaction.count({ where });
 
     return { transactions: convertedTransactions, totalCount, totalPages: Math.ceil(totalCount / size) };
+  }
+
+  /**
+   * 기간별 수입·지출·이체 합계와 분류별 합계
+   */
+  async getTransactionSummary(userId: number, input?: GetTransactionSummaryInput): Promise<GetTransactionSummaryOutput> {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ["type", "category"],
+      where: { userId, occurredAt: occurredAtRange(input?.from, input?.to) },
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+
+    const categories = groups
+      .map((g) => ({ type: g.type, category: g.category, amount: Number(g._sum.amount ?? 0), count: g._count._all }))
+      .sort((a, b) => b.amount - a.amount);
+
+    const sumOf = (type: string) => categories.filter((c) => c.type === type).reduce((acc, c) => acc + c.amount, 0);
+
+    return {
+      income: sumOf("INCOME"),
+      expense: sumOf("EXPENSE"),
+      transfer: sumOf("TRANSFER"),
+      count: categories.reduce((acc, c) => acc + c.count, 0),
+      categories,
+    };
   }
 
   /**

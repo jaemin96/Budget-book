@@ -19,6 +19,7 @@ import { BALANCE_BREAKDOWN } from "@/constants/data/account.data";
 import { TransactionCategoryLabels } from "@/constants/enum";
 import { useAccounts } from "@/components/Transaction/hooks/useAccounts";
 import { useTransactionFeed } from "@/components/Transaction/hooks/useTransactionFeed";
+import { useTransactionSummary } from "@/components/Transaction/hooks/useTransactionSummary";
 import { TransactionList, TransactionListSkeleton } from "@/components/Transaction/TransactionList";
 import {
   BankAvatar,
@@ -29,14 +30,20 @@ import {
   Progress,
   Skeleton,
 } from "@/components/ui";
-import { formatKRW, formatNumber, isSameMonth } from "@/lib/format";
+import { formatKRW, formatNumber } from "@/lib/format";
+import { monthRange } from "@/lib/period";
 import { TransactionCategory } from "@/model/transaction.model";
 import styles from "./home.module.scss";
 
 const QUICK_ACTIONS = [
   { href: "/transaction/create?type=EXPENSE", label: "지출", icon: ArrowUpRight, tone: "expense" },
   { href: "/transaction/create?type=INCOME", label: "수입", icon: ArrowDownLeft, tone: "income" },
-  { href: "/transaction/create?type=TRANSFER", label: "이체", icon: ArrowLeftRight, tone: "transfer" },
+  {
+    href: "/transaction/create?type=TRANSFER",
+    label: "이체",
+    icon: ArrowLeftRight,
+    tone: "transfer",
+  },
   { href: "/transaction/preset/kakaopay-expense", label: "카카오페이", icon: Zap, tone: "accent" },
 ] as const;
 
@@ -51,30 +58,23 @@ export default function HomePage() {
   const summary = summaryData?.getAmountSummary;
 
   const { list: accounts, loading: accountsLoading } = useAccounts();
-  const { items, loading: feedLoading } = useTransactionFeed({ size: 50 });
+  const { items, loading: feedLoading } = useTransactionFeed({ size: 8 });
+  const thisMonth = useMemo(() => monthRange(), []);
+  const { summary: monthSummary, loading: monthLoading } = useTransactionSummary(thisMonth);
 
   const accountNames = useMemo(
     () => Object.fromEntries(accounts.map((a) => [a.value, a.label])),
     [accounts],
   );
 
-  // 이번 달 흐름 (서버 월간 집계 API가 없어 최근 거래로 클라이언트 집계)
   const month = useMemo(() => {
-    const monthItems = items.filter((t) => isSameMonth(t.occurredAt, now));
-    const income = monthItems.filter((t) => t.type === "INCOME").reduce((s, t) => s + t.amount, 0);
-    const expense = monthItems.filter((t) => t.type === "EXPENSE").reduce((s, t) => s + t.amount, 0);
-
-    const byCategory = new Map<string, number>();
-    monthItems
-      .filter((t) => t.type === "EXPENSE")
-      .forEach((t) => byCategory.set(t.category, (byCategory.get(t.category) ?? 0) + t.amount));
-    const categories = [...byCategory.entries()]
-      .map(([category, amount]) => ({ category, amount }))
-      .sort((a, b) => b.amount - a.amount)
+    const { income, expense } = monthSummary;
+    const categories = monthSummary.categories
+      .filter((c) => c.type === "EXPENSE" && c.category)
+      .map((c) => ({ category: c.category as string, amount: c.amount }))
       .slice(0, 5);
-
     return { income, expense, net: income - expense, categories };
-  }, [items]);
+  }, [monthSummary]);
 
   const total = Number(summary?.totalBalance ?? 0);
   const breakdown = BALANCE_BREAKDOWN.map((b) => ({
@@ -132,7 +132,9 @@ export default function HomePage() {
                 <li key={b.key} className={classNames(value === 0 && styles.legendMuted)}>
                   <span className={styles.legendDot} style={{ background: b.color }} />
                   <span className={styles.legendLabel}>{b.label}</span>
-                  <span className={classNames(styles.legendValue, "tabular")}>{formatKRW(value)}</span>
+                  <span className={classNames(styles.legendValue, "tabular")}>
+                    {formatKRW(value)}
+                  </span>
                 </li>
               );
             })}
@@ -142,7 +144,10 @@ export default function HomePage() {
         <section className={styles.flowCard}>
           <div className={styles.flowHead}>
             <span className={styles.heroLabel}>{monthLabel} 흐름</span>
-            <span className={styles.flowNote} title="서버 월간 집계 API가 생기면 정확한 월 합계로 바뀝니다">
+            <span
+              className={styles.flowNote}
+              title="서버 월간 집계 API가 생기면 정확한 월 합계로 바뀝니다"
+            >
               최근 50건 기준
             </span>
           </div>
@@ -150,9 +155,17 @@ export default function HomePage() {
           <div className={styles.flowNet}>
             <span className={styles.flowNetLabel}>남은 돈</span>
             <span
-              className={classNames(styles.flowNetValue, "tabular", month.net < 0 && styles.negative)}
+              className={classNames(
+                styles.flowNetValue,
+                "tabular",
+                month.net < 0 && styles.negative,
+              )}
             >
-              {feedLoading ? <Skeleton w={140} h={30} /> : `${month.net < 0 ? "-" : "+"}${formatKRW(month.net)}`}
+              {monthLoading && !monthSummary.count ? (
+                <Skeleton w={140} h={30} />
+              ) : (
+                `${month.net < 0 ? "-" : "+"}${formatKRW(month.net)}`
+              )}
             </span>
           </div>
 
@@ -188,7 +201,11 @@ export default function HomePage() {
       {/* ------------------------------------------------ Quick actions */}
       <nav className={styles.quick} aria-label="빠른 기록">
         {QUICK_ACTIONS.map(({ href, label, icon: Icon, tone }) => (
-          <Link key={href} href={href} className={classNames(styles.quickItem, styles[`tone_${tone}`])}>
+          <Link
+            key={href}
+            href={href}
+            className={classNames(styles.quickItem, styles[`tone_${tone}`])}
+          >
             <span className={styles.quickIcon}>
               <Icon size={20} />
             </span>
@@ -199,7 +216,11 @@ export default function HomePage() {
 
       {/* ------------------------------------------------ Bottom grid */}
       <div className={styles.bottomGrid}>
-        <Panel title="최근 거래" action={{ label: "전체 보기", href: "/transaction" }} className={styles.recent}>
+        <Panel
+          title="최근 거래"
+          action={{ label: "전체 보기", href: "/transaction" }}
+          className={styles.recent}
+        >
           {feedLoading ? (
             <TransactionListSkeleton rows={6} />
           ) : items.length === 0 ? (
@@ -227,7 +248,11 @@ export default function HomePage() {
                 ))}
               </div>
             ) : accounts.length === 0 ? (
-              <EmptyState icon={Landmark} title="등록된 계좌가 없어요" text="자산 메뉴에서 계좌를 추가하세요." />
+              <EmptyState
+                icon={Landmark}
+                title="등록된 계좌가 없어요"
+                text="자산 메뉴에서 계좌를 추가하세요."
+              />
             ) : (
               <ul className={styles.accountList}>
                 {accounts.map((a) => (
@@ -235,9 +260,13 @@ export default function HomePage() {
                     <BankAvatar bankName={a.bankName} size={36} />
                     <div className={styles.accountMain}>
                       <span className={styles.accountName}>{a.label}</span>
-                      <span className={styles.accountSub}>사용 가능 {formatKRW(a.availableBalance)}</span>
+                      <span className={styles.accountSub}>
+                        사용 가능 {formatKRW(a.availableBalance)}
+                      </span>
                     </div>
-                    <span className={classNames(styles.accountTotal, "tabular")}>{formatKRW(a.totalBalance)}</span>
+                    <span className={classNames(styles.accountTotal, "tabular")}>
+                      {formatKRW(a.totalBalance)}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -254,7 +283,9 @@ export default function HomePage() {
                     <CategoryAvatar category={category} size={32} />
                     <div className={styles.catMain}>
                       <div className={styles.catHead}>
-                        <span>{TransactionCategoryLabels[category as TransactionCategory] ?? category}</span>
+                        <span>
+                          {TransactionCategoryLabels[category as TransactionCategory] ?? category}
+                        </span>
                         <strong className="tabular">{formatKRW(amount)}</strong>
                       </div>
                       <Progress

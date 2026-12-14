@@ -7,6 +7,8 @@ import {
   GetTransactionInput,
   GetTransactionListOutput,
   GetTransactionListInput,
+  GetTransactionSummaryInput,
+  GetTransactionSummaryOutput,
   UpdateTransactionOutput,
   UpdateTransactionInput,
 } from "./dto";
@@ -75,6 +77,15 @@ export class TransactionResolver {
     @Args("input", { nullable: true }) input?: GetTransactionListInput,
   ): Promise<GetTransactionListOutput> {
     return this.transactionService.getTransactionList(user.userId, input);
+  }
+
+  @Query(() => GetTransactionSummaryOutput)
+  @UseGuards(GqlAuthGuard)
+  async getTransactionSummary(
+    @CurrentUser() user: UserPayload,
+    @Args("input", { nullable: true }) input?: GetTransactionSummaryInput,
+  ): Promise<GetTransactionSummaryOutput> {
+    return this.transactionService.getTransactionSummary(user.userId, input);
   }
 
   /**
