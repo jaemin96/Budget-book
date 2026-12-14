@@ -8,13 +8,15 @@ import { Transaction, TransactionType } from "@/model/transaction.model";
 interface FeedOptions {
   type?: TransactionType;
   size?: number;
+  from?: string;
+  to?: string;
 }
 
 /**
  * 서버 페이지네이션(page/size)을 그대로 사용해 거래 목록을 이어 붙여 불러옵니다.
- * 서버에 날짜 범위 필터가 없어서 "이번 달" 같은 기간 필터는 클라이언트에서 처리합니다.
+ * from/to(거래일 기준, to 미포함)를 주면 해당 기간만 불러옵니다.
  */
-export const useTransactionFeed = ({ type, size = 20 }: FeedOptions = {}) => {
+export const useTransactionFeed = ({ type, size = 20, from, to }: FeedOptions = {}) => {
   const client = useApolloClient();
   const [items, setItems] = useState<Transaction[]>([]);
   const [page, setPage] = useState(1);
@@ -29,12 +31,20 @@ export const useTransactionFeed = ({ type, size = 20 }: FeedOptions = {}) => {
     async (target: number) => {
       const { data } = await client.query({
         query: GET_TRANSACTION_LIST,
-        variables: { input: { page: target, size, ...(type ? { type } : {}) } },
+        variables: {
+          input: {
+            page: target,
+            size,
+            ...(type ? { type } : {}),
+            ...(from ? { from } : {}),
+            ...(to ? { to } : {}),
+          },
+        },
         fetchPolicy: "network-only",
       });
       return data?.getTransactionList;
     },
-    [client, size, type],
+    [client, size, type, from, to],
   );
 
   const reload = useCallback(async () => {

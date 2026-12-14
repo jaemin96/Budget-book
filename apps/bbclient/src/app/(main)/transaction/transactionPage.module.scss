@@ -84,3 +84,41 @@
 .more {
   margin-top: 1rem;
 }
+
+.period {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.6rem;
+  padding: 0 0.85rem;
+  border-radius: 12px;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-border);
+  color: var(--bb-text-2);
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  select {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+}
+
+.customRange {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  input {
+    height: 2.6rem;
+    width: auto;
+  }
+
+  span {
+    color: var(--bb-text-3);
+  }
+}
