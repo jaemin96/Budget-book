@@ -33,6 +33,9 @@ export class CreateTransactionInput {
 
   @Field(() => TransactionPaymentType, { nullable: true })
   paymentType?: TransactionPaymentType;
+
+  @Field(() => Date, { nullable: true, description: "실제 거래 발생 시각 (미입력 시 현재 시각)" })
+  occurredAt?: Date;
 }
 
 @ObjectType()

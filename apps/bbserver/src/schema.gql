@@ -74,6 +74,9 @@ input CreateTransactionInput {
 
   """보내는 계좌"""
   fromAccountId: Float
+
+  """실제 거래 발생 시각 (미입력 시 현재 시각)"""
+  occurredAt: DateTime
   paymentType: TransactionPaymentType
 
   """받을 계좌"""
@@ -257,6 +260,7 @@ type TransactionModel {
   fromAccount: AccountModel
   fromAccountId: Float
   id: Float!
+  occurredAt: DateTime!
   paymentType: TransactionPaymentType
   toAccount: AccountModel
   toAccountId: Float
@@ -326,6 +330,9 @@ input UpdateTransactionInput {
   """보내는 계좌"""
   fromAccountId: Float
   id: Float!
+
+  """실제 거래 발생 시각"""
+  occurredAt: DateTime
   paymentType: TransactionPaymentType
 
   """받을 계좌"""

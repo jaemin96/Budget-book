@@ -44,13 +44,14 @@ model Transaction {
   createdAt   DateTime                @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime                @updatedAt @db.Timestamptz(3)
   paymentType TransactionPaymentType?
+  occurredAt  DateTime                @default(now()) @db.Timestamptz(3)
 
   fromAccountId Int?
   toAccountId   Int?
   fromAccount   Account? @relation("FromAccount", fields: [fromAccountId], references: [id])
   toAccount     Account? @relation("ToAccount", fields: [toAccountId], references: [id])
 
-  @@index([userId, createdAt])
+  @@index([userId, occurredAt])
   @@index([fromAccountId])
   @@index([toAccountId])
 }

@@ -33,6 +33,9 @@ export class UpdateTransactionInput {
 
   @Field(() => Number, { nullable: true, description: "받을 계좌" })
   toAccountId?: number | null;
+
+  @Field(() => Date, { nullable: true, description: "실제 거래 발생 시각" })
+  occurredAt?: Date;
 }
 
 @ObjectType()

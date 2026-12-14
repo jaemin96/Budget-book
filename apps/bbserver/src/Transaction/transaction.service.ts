@@ -15,6 +15,9 @@ import { Prisma } from "@prisma/client";
 
 type PrismaClientLike = Prisma.TransactionClient | PrismaService;
 
+const TRANSACTION_SORT_FIELDS = ["occurredAt", "createdAt", "amount"] as const;
+type TransactionSortField = (typeof TRANSACTION_SORT_FIELDS)[number];
+
 @Injectable()
 export class TransactionService {
   constructor(private readonly prisma: PrismaService) {}
@@ -231,11 +234,14 @@ export class TransactionService {
       category: input?.category ?? undefined,
     };
 
+    const sortBy = TRANSACTION_SORT_FIELDS.includes(input?.sortBy as TransactionSortField)
+      ? (input?.sortBy as TransactionSortField)
+      : "occurredAt";
+    const order: Prisma.SortOrder = input?.order?.toLowerCase() === "asc" ? "asc" : "desc";
+
     const transactions = await this.prisma.transaction.findMany({
       where,
-      orderBy: {
-        [input?.sortBy || "createdAt"]: input?.order?.toLowerCase() === "asc" ? "asc" : "desc",
-      },
+      orderBy: [{ [sortBy]: order }, { id: order }],
       skip: (page - 1) * size,
       take: size,
     });
