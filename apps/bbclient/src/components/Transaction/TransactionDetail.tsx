@@ -155,7 +155,14 @@ export const TransactionDetail = ({ transactionId }: TransactionDetailProps) => 
         <p className={styles.heroDate}>{formatFullDateTime(t.occurredAt)}</p>
 
         <div className={styles.flow}>
-          {t.type === "TRANSFER" ? (
+          {t.type === "EXPENSE" && to ? (
+            <>
+              <span className={styles.flowLabel}>{t.category === "CREDIT_CARD_PAYMENT" ? "대금 낸 계좌" : "카드"}</span>
+              {accountChip(t.category === "CREDIT_CARD_PAYMENT" ? from : to)}
+              <span className={styles.flowLabel}>{t.category === "CREDIT_CARD_PAYMENT" ? "카드" : "대금 계좌"}</span>
+              {accountChip(t.category === "CREDIT_CARD_PAYMENT" ? to : from)}
+            </>
+          ) : t.type === "TRANSFER" ? (
             <>
               {accountChip(from)}
               <ArrowRight size={18} className={styles.flowArrow} />

@@ -8,10 +8,11 @@ import { AlertCircle, ArrowDown, Check } from "lucide-react";
 import { CREATE_TRANSACTION, UPDATE_TRANSACTION } from "@/graphql/mutations/Transaction";
 import { GET_TRANSACTION } from "@/graphql/queries/Transaction";
 import { getCategoriesByType, getPaymentsByAccount } from "@/constants/data";
+import { isCardAccount } from "@/constants/data/account.data";
 import { categoryIcons } from "@/constants/icons/transaction.icons";
 import { TRANSACTION_PRESETS, TransactionPreset } from "@/constants/presets/transaction.presets";
 import { BankAvatar, Field, Segmented, Skeleton, ui, useToast } from "@/components/ui";
-import { digitsOnly, formatKRW, formatNumber, fromDateInputValue, toDateInputValue } from "@/lib/format";
+import { digitsOnly, formatKRW, formatNumber, fromDateTimeInputs, toDateInputValue, toTimeInputValue } from "@/lib/format";
 import { counterpartyLabel, counterpartyPlaceholder } from "@/lib/transaction";
 import { TransactionCategory, TransactionType } from "@/model/transaction.model";
 import { FormMode } from "@/common/types";
@@ -39,6 +40,7 @@ const toFriendlyError = (message?: string) => {
   if (message.includes("requires toAccountId or accountId") || message.includes("requires fromAccountId or accountId"))
     return "계좌를 선택해 주세요.";
   if (message.includes("INCOME cannot use CREDIT_CARD")) return "수입은 신용카드로 기록할 수 없어요.";
+  if (message.includes("CREDIT_CARD_PAYMENT cannot use CREDIT_CARD")) return "카드대금은 신용카드로 낼 수 없어요. 계좌이체로 골라 주세요.";
   if (message.includes("not found")) return "선택한 계좌나 거래를 찾을 수 없어요.";
   return message;
 };
@@ -90,7 +92,9 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
-  const { list: accounts, loading: accountsLoading } = useAccounts();
+  const { list: allAccounts, loading: accountsLoading } = useAccounts();
+  const accounts = useMemo(() => allAccounts.filter((a) => !isCardAccount(a.bankName)), [allAccounts]);
+  const cardAccounts = useMemo(() => allAccounts.filter((a) => isCardAccount(a.bankName)), [allAccounts]);
 
   const initialType = (searchParams?.get("type") as TransactionType) || "EXPENSE";
   const [type, setType] = useState<TransactionType>(
@@ -100,11 +104,13 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
   const [accountId, setAccountId] = useState<number | null>(null);
   const [fromAccountId, setFromAccountId] = useState<number | null>(null);
   const [toAccountId, setToAccountId] = useState<number | null>(null);
+  const [cardAccountId, setCardAccountId] = useState<number | null>(null);
   const [category, setCategory] = useState<string>("");
   const [paymentType, setPaymentType] = useState<string>("");
   const [depositor, setDepositor] = useState("");
   const [description, setDescription] = useState("");
-  const [occurredDate, setOccurredDate] = useState(() => toDateInputValue());
+  const [occurredDate, setOccurredDate] = useState("");
+  const [occurredTime, setOccurredTime] = useState("");
   const [originalOccurredAt, setOriginalOccurredAt] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -121,6 +127,12 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
   });
 
   useEffect(() => {
+    if (mode !== "create") return;
+    setOccurredDate(toDateInputValue());
+    setOccurredTime(toTimeInputValue());
+  }, [mode]);
+
+  useEffect(() => {
     const t = data?.getTransaction?.transaction;
     if (!t) return;
     setType(t.type);
@@ -131,6 +143,7 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
     setDescription(t.description ?? "");
     if (t.occurredAt) {
       setOccurredDate(toDateInputValue(t.occurredAt));
+      setOccurredTime(toTimeInputValue(t.occurredAt));
       setOriginalOccurredAt(String(t.occurredAt));
     }
     if (t.type === "TRANSFER") {
@@ -138,16 +151,22 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
       setToAccountId(t.toAccountId ?? null);
     } else {
       setAccountId((t.type === "INCOME" ? t.toAccountId : t.fromAccountId) ?? null);
+      if (t.type === "EXPENSE") setCardAccountId(t.toAccountId ?? null);
     }
   }, [data]);
 
   /* ------------------------------------------------ 파생 값 */
   const selectedAccount = accounts.find((a) => a.value === accountId);
+  const isCreditCardUse = type === "EXPENSE" && paymentType === "CREDIT_CARD";
+  const isCardPayment = type === "EXPENSE" && category === "CREDIT_CARD_PAYMENT";
+  const showCard = isCreditCardUse || isCardPayment;
   const categories = useMemo(() => getCategoriesByType(type), [type]);
   const payments = useMemo(
     () =>
-      getPaymentsByAccount(selectedAccount?.bankName).filter((p) => type !== "INCOME" || p.value !== "CREDIT_CARD"),
-    [selectedAccount?.bankName, type],
+      getPaymentsByAccount(selectedAccount?.bankName).filter(
+        (p) => p.value !== "CREDIT_CARD" || (type !== "INCOME" && category !== "CREDIT_CARD_PAYMENT"),
+      ),
+    [selectedAccount?.bankName, type, category],
   );
   const amountNumber = Number(amount || 0);
   const presets = TRANSACTION_PRESETS;
@@ -158,6 +177,10 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
     if (type === "TRANSFER" && !paymentType) setPaymentType("BANK_TRANSFER");
     if (type === "INCOME" && paymentType === "CREDIT_CARD") setPaymentType("");
   }, [type]);
+
+  useEffect(() => {
+    if (category === "CREDIT_CARD_PAYMENT" && paymentType === "CREDIT_CARD") setPaymentType("BANK_TRANSFER");
+  }, [category]);
 
   // 계좌에 맞는 기본 결제수단
   useEffect(() => {
@@ -193,8 +216,9 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
       if (!paymentType) next.payment = "결제 수단을 골라 주세요.";
     }
     if (!category) next.category = "분류를 골라 주세요.";
-    if (!occurredDate) next.date = "거래일을 골라 주세요.";
-    else if (occurredDate > toDateInputValue()) next.date = "오늘 이후 날짜는 고를 수 없어요.";
+    if (!occurredDate || !occurredTime) next.date = "거래 일시를 골라 주세요.";
+    else if (fromDateTimeInputs(occurredDate, occurredTime).getTime() > Date.now() + 60_000)
+      next.date = "지금 이후 시각은 고를 수 없어요.";
     return next;
   };
 
@@ -213,9 +237,11 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
       depositor: depositor.trim(),
       description: description.trim(),
       occurredAt:
-        originalOccurredAt && toDateInputValue(originalOccurredAt) === occurredDate
+        originalOccurredAt &&
+        toDateInputValue(originalOccurredAt) === occurredDate &&
+        toTimeInputValue(originalOccurredAt) === occurredTime
           ? originalOccurredAt
-          : fromDateInputValue(occurredDate).toISOString(),
+          : fromDateTimeInputs(occurredDate, occurredTime).toISOString(),
     };
 
     if (type === "TRANSFER") {
@@ -226,6 +252,7 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
       if (!base.depositor && from && to) base.depositor = `${from.label} → ${to.label}`;
     } else {
       base.accountId = accountId;
+      if (type === "EXPENSE") base.toAccountId = showCard ? cardAccountId : null;
     }
 
     try {
@@ -363,7 +390,20 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
             </Field>
           </div>
         ) : (
-          <Field label={type === "INCOME" ? "받은 계좌" : "쓴 계좌"} required error={errors.account}>
+          <Field
+            label={
+              type === "INCOME"
+                ? "받은 계좌"
+                : isCreditCardUse
+                  ? "대금 나갈 계좌"
+                  : isCardPayment
+                    ? "대금 낸 계좌"
+                    : "쓴 계좌"
+            }
+            required
+            error={errors.account}
+            hint={isCreditCardUse ? "카드 대금이 빠져나갈 계좌예요. 결제일 전까지는 결제 예정 금액으로 잡혀요." : undefined}
+          >
             <AccountPicker
               accounts={accounts}
               value={accountId}
@@ -429,18 +469,53 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
           </Field>
         )}
 
-        <Field label="거래일" required error={errors.date} htmlFor="occurredDate">
-          <input
-            id="occurredDate"
-            type="date"
-            className={ui.control}
-            value={occurredDate}
-            max={toDateInputValue()}
-            onChange={(e) => {
-              setOccurredDate(e.target.value);
-              setErrors((prev) => ({ ...prev, date: undefined }));
-            }}
-          />
+        {showCard && (
+          <Field
+            label="카드"
+            htmlFor="cardAccountId"
+            hint={cardAccounts.length === 0 ? "카드를 계좌로 추가하면 어떤 카드인지 함께 기록할 수 있어요." : undefined}
+          >
+            <select
+              id="cardAccountId"
+              className={ui.control}
+              value={cardAccountId ?? ""}
+              onChange={(e) => setCardAccountId(e.target.value ? Number(e.target.value) : null)}
+              disabled={cardAccounts.length === 0}
+            >
+              <option value="">선택 안 함</option>
+              {cardAccounts.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+
+        <Field label="거래 일시" required error={errors.date} htmlFor="occurredDate">
+          <div className={styles.dateTimeRow}>
+            <input
+              id="occurredDate"
+              type="date"
+              className={ui.control}
+              value={occurredDate}
+              max={toDateInputValue()}
+              onChange={(e) => {
+                setOccurredDate(e.target.value);
+                setErrors((prev) => ({ ...prev, date: undefined }));
+              }}
+            />
+            <input
+              type="time"
+              aria-label="거래 시각"
+              className={ui.control}
+              value={occurredTime}
+              onChange={(e) => {
+                setOccurredTime(e.target.value);
+                setErrors((prev) => ({ ...prev, date: undefined }));
+              }}
+            />
+          </div>
         </Field>
 
         <Field

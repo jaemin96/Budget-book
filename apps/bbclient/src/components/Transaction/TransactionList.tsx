@@ -52,7 +52,12 @@ export const TransactionRow = ({
           ) : (
             <>
               {meta.join(" · ")}
-              {(from || to) && <span className={styles.rowAccount}> · {from ?? to}</span>}
+              {(from || to) && (
+                <span className={styles.rowAccount}>
+                  {" "}
+                  · {t.type === "EXPENSE" && to && from ? `${to} · ${from}` : (from ?? to)}
+                </span>
+              )}
             </>
           )}
         </span>
