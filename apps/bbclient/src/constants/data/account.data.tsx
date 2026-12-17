@@ -31,7 +31,15 @@ export const BANK_META: Record<string, { name: string; short: string; color: str
   NAMU: { name: "나무증권", short: "NAMU", color: "#4fb748" },
   kakaoPay: { name: "카카오페이", short: "pay", color: "#ffeb00" },
   cash: { name: "현금", short: "₩", color: "#8e959c" },
+  samsungCard: { name: "삼성카드", short: "삼성", color: "#1428a0" },
+  nhCard: { name: "농협카드", short: "농협", color: "#00a85a" },
 };
+
+/** 신용카드로 관리하는 계좌 (잔액 없이 어떤 카드인지 기록용) */
+export const CARD_BANK_NAMES = ["samsungCard", "nhCard"];
+
+export const isCardAccount = (bankName?: string) =>
+  !!bankName && (CARD_BANK_NAMES.includes(bankName) || /card$/i.test(bankName));
 
 export const getBankMeta = (bankName?: string) =>
   (bankName && BANK_META[bankName]) || {
@@ -65,5 +73,5 @@ export const findKakaoPayAccountId = (
 export const getNonKakaoPayAccounts = (
   accounts: Array<{ value: number; label: string; bankName: string }>
 ) => {
-  return accounts.filter((account) => account.bankName !== "kakaoPay");
+  return accounts.filter((account) => account.bankName !== "kakaoPay" && !isCardAccount(account.bankName));
 };
