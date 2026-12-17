@@ -11,7 +11,7 @@ import { getCategoriesByType, getPaymentsByAccount } from "@/constants/data";
 import { categoryIcons } from "@/constants/icons/transaction.icons";
 import { TRANSACTION_PRESETS, TransactionPreset } from "@/constants/presets/transaction.presets";
 import { BankAvatar, Field, Segmented, Skeleton, ui, useToast } from "@/components/ui";
-import { digitsOnly, formatKRW, formatNumber, fromDateInputValue, toDateInputValue } from "@/lib/format";
+import { digitsOnly, formatKRW, formatNumber, fromDateTimeInputs, toDateInputValue, toTimeInputValue } from "@/lib/format";
 import { counterpartyLabel, counterpartyPlaceholder } from "@/lib/transaction";
 import { TransactionCategory, TransactionType } from "@/model/transaction.model";
 import { FormMode } from "@/common/types";
@@ -104,7 +104,8 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
   const [paymentType, setPaymentType] = useState<string>("");
   const [depositor, setDepositor] = useState("");
   const [description, setDescription] = useState("");
-  const [occurredDate, setOccurredDate] = useState(() => toDateInputValue());
+  const [occurredDate, setOccurredDate] = useState("");
+  const [occurredTime, setOccurredTime] = useState("");
   const [originalOccurredAt, setOriginalOccurredAt] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -121,6 +122,12 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
   });
 
   useEffect(() => {
+    if (mode !== "create") return;
+    setOccurredDate(toDateInputValue());
+    setOccurredTime(toTimeInputValue());
+  }, [mode]);
+
+  useEffect(() => {
     const t = data?.getTransaction?.transaction;
     if (!t) return;
     setType(t.type);
@@ -131,6 +138,7 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
     setDescription(t.description ?? "");
     if (t.occurredAt) {
       setOccurredDate(toDateInputValue(t.occurredAt));
+      setOccurredTime(toTimeInputValue(t.occurredAt));
       setOriginalOccurredAt(String(t.occurredAt));
     }
     if (t.type === "TRANSFER") {
@@ -193,8 +201,9 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
       if (!paymentType) next.payment = "결제 수단을 골라 주세요.";
     }
     if (!category) next.category = "분류를 골라 주세요.";
-    if (!occurredDate) next.date = "거래일을 골라 주세요.";
-    else if (occurredDate > toDateInputValue()) next.date = "오늘 이후 날짜는 고를 수 없어요.";
+    if (!occurredDate || !occurredTime) next.date = "거래 일시를 골라 주세요.";
+    else if (fromDateTimeInputs(occurredDate, occurredTime).getTime() > Date.now() + 60_000)
+      next.date = "지금 이후 시각은 고를 수 없어요.";
     return next;
   };
 
@@ -213,9 +222,11 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
       depositor: depositor.trim(),
       description: description.trim(),
       occurredAt:
-        originalOccurredAt && toDateInputValue(originalOccurredAt) === occurredDate
+        originalOccurredAt &&
+        toDateInputValue(originalOccurredAt) === occurredDate &&
+        toTimeInputValue(originalOccurredAt) === occurredTime
           ? originalOccurredAt
-          : fromDateInputValue(occurredDate).toISOString(),
+          : fromDateTimeInputs(occurredDate, occurredTime).toISOString(),
     };
 
     if (type === "TRANSFER") {
@@ -429,18 +440,30 @@ const TransactionForm = ({ mode, transactionId }: TransactionFormProps) => {
           </Field>
         )}
 
-        <Field label="거래일" required error={errors.date} htmlFor="occurredDate">
-          <input
-            id="occurredDate"
-            type="date"
-            className={ui.control}
-            value={occurredDate}
-            max={toDateInputValue()}
-            onChange={(e) => {
-              setOccurredDate(e.target.value);
-              setErrors((prev) => ({ ...prev, date: undefined }));
-            }}
-          />
+        <Field label="거래 일시" required error={errors.date} htmlFor="occurredDate">
+          <div className={styles.dateTimeRow}>
+            <input
+              id="occurredDate"
+              type="date"
+              className={ui.control}
+              value={occurredDate}
+              max={toDateInputValue()}
+              onChange={(e) => {
+                setOccurredDate(e.target.value);
+                setErrors((prev) => ({ ...prev, date: undefined }));
+              }}
+            />
+            <input
+              type="time"
+              aria-label="거래 시각"
+              className={ui.control}
+              value={occurredTime}
+              onChange={(e) => {
+                setOccurredTime(e.target.value);
+                setErrors((prev) => ({ ...prev, date: undefined }));
+              }}
+            />
+          </div>
         </Field>
 
         <Field

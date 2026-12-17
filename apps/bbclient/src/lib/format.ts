@@ -67,9 +67,15 @@ export const digitsOnly = (value: string) => value.replace(/[^\d]/g, "");
 /** <input type="date"> 값 (YYYY-MM-DD, 로컬 기준) */
 export const toDateInputValue = (value: Date | string = new Date()) => dateKey(value);
 
-/** 날짜 입력값에 시각을 붙여 Date로. 시각은 base(기본: 지금)의 시각을 사용 */
-export const fromDateInputValue = (date: string, base: Date | string = new Date()) => {
+/** <input type="time"> 값 (HH:MM, 로컬 기준) */
+export const toTimeInputValue = (value: Date | string = new Date()) => {
+  const d = toDate(value);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+/** 날짜·시각 입력값을 합쳐 Date로 (로컬 기준) */
+export const fromDateTimeInputs = (date: string, time: string) => {
   const [y, m, d] = date.split("-").map(Number);
-  const b = toDate(base);
-  return new Date(y, m - 1, d, b.getHours(), b.getMinutes(), b.getSeconds(), b.getMilliseconds());
+  const [hh, mm] = (time || "00:00").split(":").map(Number);
+  return new Date(y, m - 1, d, hh, mm);
 };

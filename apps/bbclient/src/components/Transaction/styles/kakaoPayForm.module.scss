@@ -121,3 +121,9 @@
 .submit {
   flex: 1;
 }
+
+.dateTimeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
+  gap: 0.5rem;
+}

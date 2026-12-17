@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import classNames from "classnames";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { CATEGORY_OPTIONS } from "@/constants/data";
 import { CREATE_TRANSACTION } from "@/graphql/mutations/Transaction";
 import { useForm } from "../Form/hooks/useForm";
 import { Field, ui } from "@/components/ui";
+import { fromDateTimeInputs, toDateInputValue, toTimeInputValue } from "@/lib/format";
 import styles from "./styles/kakaoPayForm.module.scss";
 import { useAccounts } from "./hooks/useAccounts";
 
@@ -29,6 +30,13 @@ const KakaoPayPresetForm: React.FC = () => {
   });
 
   const [createMutation, { loading }] = useMutation(CREATE_TRANSACTION);
+  const [occurredDate, setOccurredDate] = useState("");
+  const [occurredTime, setOccurredTime] = useState("");
+
+  useEffect(() => {
+    setOccurredDate(toDateInputValue());
+    setOccurredTime(toTimeInputValue());
+  }, []);
 
   // 동적으로 카카오페이 계좌 ID 찾기
   const kakaoPayAccountId = useMemo(() => findKakaoPayAccountId(accounts), [accounts]);
@@ -82,6 +90,17 @@ const KakaoPayPresetForm: React.FC = () => {
       return;
     }
 
+    if (!occurredDate || !occurredTime) {
+      setTransactionState({ step: "error", error: "결제 일시를 선택해주세요." });
+      return;
+    }
+
+    const occurredAt = fromDateTimeInputs(occurredDate, occurredTime);
+    if (occurredAt.getTime() > Date.now() + 60_000) {
+      setTransactionState({ step: "error", error: "지금 이후 시각은 선택할 수 없어요." });
+      return;
+    }
+
     if (!kakaoPayAccountId) {
       setTransactionState({
         step: "error",
@@ -105,6 +124,7 @@ const KakaoPayPresetForm: React.FC = () => {
             depositor: "카카오페이",
             description: `카카오페이 자동충전 - ${values.depositor} (지출: ${Number(values.expenseAmount).toLocaleString()}원)`,
             paymentType: "KAKAO_PAY",
+            occurredAt: occurredAt.toISOString(),
           },
         },
       });
@@ -127,6 +147,7 @@ const KakaoPayPresetForm: React.FC = () => {
             description:
               values.description || `자동충전: ${Number(values.rechargeAmount).toLocaleString()}원`,
             paymentType: "KAKAO_PAY",
+            occurredAt: occurredAt.toISOString(),
           },
         },
       });
@@ -247,6 +268,26 @@ const KakaoPayPresetForm: React.FC = () => {
             </select>
           </Field>
         </div>
+
+        <Field label="결제 일시" required htmlFor="occurredDate">
+          <div className={styles.dateTimeRow}>
+            <input
+              id="occurredDate"
+              type="date"
+              value={occurredDate}
+              max={toDateInputValue()}
+              onChange={(e) => setOccurredDate(e.target.value)}
+              className={ui.control}
+            />
+            <input
+              type="time"
+              aria-label="결제 시각"
+              value={occurredTime}
+              onChange={(e) => setOccurredTime(e.target.value)}
+              className={ui.control}
+            />
+          </div>
+        </Field>
 
         <Field label="메모" htmlFor="description">
           <textarea id="description" name="description" placeholder="예: 아메리카노" className={ui.control} />
