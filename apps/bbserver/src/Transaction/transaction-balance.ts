@@ -65,13 +65,18 @@ export const computeBalanceEffects = (t: BalanceSource): BalanceEffect[] => {
   if (!accountId) return [];
 
   const change = t.type === "INCOME" ? amount : -amount;
+  const cardAccountId = t.type === "EXPENSE" ? t.toAccountId : null;
 
   if (t.paymentType === "CREDIT_CARD") {
-    return [{ accountId, changes: { availableBalance: change, holdBalance: -change } }];
+    const effects: BalanceEffect[] = [{ accountId, changes: { availableBalance: change, holdBalance: -change } }];
+    if (cardAccountId) effects.push({ accountId: cardAccountId, changes: { totalBalance: change } });
+    return effects;
   }
 
   if (t.category === "CREDIT_CARD_PAYMENT") {
-    return [{ accountId, changes: { totalBalance: change, holdBalance: change } }];
+    const effects: BalanceEffect[] = [{ accountId, changes: { totalBalance: change, holdBalance: change } }];
+    if (cardAccountId) effects.push({ accountId: cardAccountId, changes: { totalBalance: -change } });
+    return effects;
   }
 
   return [{ accountId, changes: { totalBalance: change, availableBalance: change } }];
@@ -100,9 +105,29 @@ export const mergeEffects = (...groups: BalanceEffect[][]): BalanceEffect[] => {
     .filter((e) => Object.keys(e.changes).length > 0);
 };
 
-export const assertPaymentAllowed = (type: TransactionType, paymentType?: TransactionPaymentType | null) => {
+export const assertPaymentAllowed = (
+  type: TransactionType,
+  paymentType?: TransactionPaymentType | null,
+  category?: TransactionCategory | null,
+) => {
   if (type === "INCOME" && paymentType === "CREDIT_CARD") {
     throw new BadRequestException("INCOME cannot use CREDIT_CARD payment.");
+  }
+  if (category === "CREDIT_CARD_PAYMENT" && paymentType === "CREDIT_CARD") {
+    throw new BadRequestException("CREDIT_CARD_PAYMENT cannot use CREDIT_CARD payment.");
+  }
+};
+
+export const isCardLinked = (paymentType?: TransactionPaymentType | null, category?: TransactionCategory | null) =>
+  paymentType === "CREDIT_CARD" || category === "CREDIT_CARD_PAYMENT";
+
+export const assertCardLink = (
+  accounts: NormalizedAccounts,
+  paymentType?: TransactionPaymentType | null,
+  category?: TransactionCategory | null,
+) => {
+  if (accounts.type === "EXPENSE" && accounts.toAccountId != null && !isCardLinked(paymentType, category)) {
+    throw new BadRequestException("EXPENSE can link a card only for CREDIT_CARD or CREDIT_CARD_PAYMENT.");
   }
 };
 
@@ -127,7 +152,10 @@ export const normalizeAccounts = (input: AccountCommand, existing?: NormalizedAc
   if (type === "EXPENSE") {
     const source = accountId ?? fromAccountId;
     if (source == null) throw new BadRequestException("EXPENSE requires fromAccountId or accountId.");
-    return { type, fromAccountId: source, toAccountId: null };
+    if (toAccountId != null && toAccountId === source) {
+      throw new BadRequestException("EXPENSE card account must differ from the paying account.");
+    }
+    return { type, fromAccountId: source, toAccountId };
   }
 
   if (fromAccountId == null || toAccountId == null) {

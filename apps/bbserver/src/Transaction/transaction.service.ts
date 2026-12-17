@@ -18,6 +18,7 @@ import {
   BalanceEffect,
   computeBalanceEffects,
   invertEffects,
+  assertCardLink,
   assertPaymentAllowed,
   mergeEffects,
   normalizeAccounts,
@@ -69,7 +70,8 @@ export class TransactionService {
   async createTransaction(userId: number, input: CreateTransactionInput): Promise<CreateTransactionOutput> {
     const { accountId: _accountId, ...rest } = input;
     const accounts = normalizeAccounts(input);
-    assertPaymentAllowed(input.type, input.paymentType);
+    assertPaymentAllowed(input.type, input.paymentType, input.category);
+    assertCardLink(accounts, input.paymentType, input.category);
 
     const tx = await this.prisma.$transaction(async (prisma) => {
       await this.assertOwnAccounts(prisma, userId, [accounts.fromAccountId, accounts.toAccountId]);
@@ -100,7 +102,8 @@ export class TransactionService {
       }
 
       const accounts = normalizeAccounts(input, existing);
-      assertPaymentAllowed(accounts.type, input.paymentType ?? existing.paymentType);
+      assertPaymentAllowed(accounts.type, input.paymentType ?? existing.paymentType, input.category ?? existing.category);
+      assertCardLink(accounts, input.paymentType ?? existing.paymentType, input.category ?? existing.category);
       await this.assertOwnAccounts(prisma, userId, [accounts.fromAccountId, accounts.toAccountId]);
 
       if (existing.balanceApplied) {
@@ -235,6 +238,7 @@ export class TransactionService {
     });
 
     const categories = groups
+      .filter((g) => g.category !== "CREDIT_CARD_PAYMENT")
       .map((g) => ({ type: g.type, category: g.category, amount: Number(g._sum.amount ?? 0), count: g._count._all }))
       .sort((a, b) => b.amount - a.amount);
 

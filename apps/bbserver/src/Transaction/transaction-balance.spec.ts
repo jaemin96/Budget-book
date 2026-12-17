@@ -4,6 +4,7 @@ import {
   BalanceSource,
   computeBalanceEffects,
   invertEffects,
+  assertCardLink,
   assertPaymentAllowed,
   mergeEffects,
   normalizeAccounts,
@@ -139,5 +140,45 @@ describe("assertPaymentAllowed", () => {
     expect(() => assertPaymentAllowed("INCOME", "CREDIT_CARD")).toThrow(BadRequestException);
     expect(() => assertPaymentAllowed("INCOME", "BANK_TRANSFER")).not.toThrow();
     expect(() => assertPaymentAllowed("EXPENSE", "CREDIT_CARD")).not.toThrow();
+  });
+
+  it("카드대금은 신용카드로 낼 수 없다", () => {
+    expect(() => assertPaymentAllowed("EXPENSE", "CREDIT_CARD", "CREDIT_CARD_PAYMENT")).toThrow(BadRequestException);
+    expect(() => assertPaymentAllowed("EXPENSE", "BANK_TRANSFER", "CREDIT_CARD_PAYMENT")).not.toThrow();
+  });
+});
+
+describe("신용카드 지출의 카드 연결", () => {
+  it("신용카드 지출은 대금 계좌의 결제 예정을 늘리고, 카드 계좌에는 갚을 금액을 마이너스로 쌓는다", () => {
+    const accounts = normalizeAccounts({ type: "EXPENSE", accountId: 1, toAccountId: 20 });
+    expect(accounts).toEqual({ type: "EXPENSE", fromAccountId: 1, toAccountId: 20 });
+    expect(() => assertCardLink(accounts, "CREDIT_CARD", "FOOD")).not.toThrow();
+    expect(computeBalanceEffects({ ...accounts, amount: 30000, paymentType: "CREDIT_CARD" })).toEqual([
+      { accountId: 1, changes: { availableBalance: -30000, holdBalance: 30000 } },
+      { accountId: 20, changes: { totalBalance: -30000 } },
+    ]);
+  });
+
+  it("카드 사용 후 대금을 결제하면 대금 계좌의 결제 예정과 카드 계좌 금액이 0으로 돌아온다", () => {
+    const use = computeBalanceEffects({ type: "EXPENSE", amount: 30000, fromAccountId: 1, toAccountId: 20, paymentType: "CREDIT_CARD" });
+    const pay = computeBalanceEffects({
+      type: "EXPENSE",
+      amount: 30000,
+      fromAccountId: 1,
+      toAccountId: 20,
+      paymentType: "BANK_TRANSFER",
+      category: "CREDIT_CARD_PAYMENT",
+    });
+    expect(mergeEffects(use, pay)).toEqual([{ accountId: 1, changes: { totalBalance: -30000, availableBalance: -30000 } }]);
+  });
+
+  it("신용카드·카드대금이 아닌 지출에는 카드를 연결할 수 없다", () => {
+    const accounts = normalizeAccounts({ type: "EXPENSE", accountId: 1, toAccountId: 20 });
+    expect(() => assertCardLink(accounts, "CHECK_CARD", "FOOD")).toThrow(BadRequestException);
+    expect(() => assertCardLink(accounts, "BANK_TRANSFER", "CREDIT_CARD_PAYMENT")).not.toThrow();
+  });
+
+  it("카드와 대금 계좌가 같으면 거부한다", () => {
+    expect(() => normalizeAccounts({ type: "EXPENSE", accountId: 1, toAccountId: 1 })).toThrow("must differ");
   });
 });
