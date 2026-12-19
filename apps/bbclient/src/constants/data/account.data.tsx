@@ -26,6 +26,7 @@ export const BANK_META: Record<string, { name: string; short: string; color: str
   IBK: { name: "기업은행", short: "IBK", color: "#2a6ebb" },
   WON: { name: "우리은행", short: "우리", color: "#0067ac" },
   kakaoBank: { name: "카카오뱅크", short: "kakao", color: "#ffcd00" },
+  kBank: { name: "케이뱅크", short: "K", color: "#3c2cff" },
   MG: { name: "새마을금고", short: "MG", color: "#1e64b4" },
   TOSS: { name: "토스뱅크", short: "toss", color: "#3182f6" },
   NAMU: { name: "나무증권", short: "NAMU", color: "#4fb748" },
